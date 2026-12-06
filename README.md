@@ -1,6 +1,6 @@
-# Fantastic Aquarium for Lively Wallpaper (all sizes)
+# Fantastic Aquarium for Lively Wallpaper – animated aquarium wallpaper for Windows (ultrawide 32:9 and 16:9)
 
-**Living wallpapers, simulated in real time. No video, no loop.** Made for [Lively Wallpaper](https://github.com/rocksdanister/lively) on Windows; they also run in a web browser with WebGL 2.
+**Free, open-source animated aquarium wallpapers: a live fish tank on your desktop, simulated in real time. No video, no loop.** Made for [Lively Wallpaper](https://github.com/rocksdanister/lively) on Windows, in versions for **ultrawide 32:9 monitors (5120 × 1440 Dual QHD and 3840 × 1080 Dual Full HD)** and for **16:9 screens (1920 × 1080)**. They also run in any web browser with WebGL 2.
 
 | Wallpaper | What you see | Sizes |
 |---|---|---|
@@ -11,9 +11,9 @@
 
 ## Monster Aquarium
 
-![Preview Monster Aquarium 32:9](docs/monster-preview.gif)
+![Monster Aquarium, animated fantasy deep-sea wallpaper on a 32:9 ultrawide screen: a spiny nightmare fish, an anglerfish with a glowing lure, crystals and a giant skeleton (animated preview)](docs/monster-preview.gif)
 
-![Preview Monster Aquarium 16:9](docs/monster-preview-16x9.gif)
+![Monster Aquarium, animated deep-sea wallpaper for 16:9 screens at 1920 × 1080 (animated preview)](docs/monster-preview-16x9.gif)
 
 | Resolution | Also called | Screen | Download |
 |---|---|---|---|
@@ -40,11 +40,11 @@ Four ranks, each preying on those below (and sometimes on the young or unwary ab
 
 ## Aquarium
 
-![Preview 32:9](docs/preview.gif)
+![Planted freshwater aquarium wallpaper on a 32:9 ultrawide screen with cardinal tetras, rummy-nose tetras and angelfish (animated preview)](docs/preview.gif)
 
-![Preview 16:9](docs/preview-16x9.gif)
+![Planted freshwater aquarium wallpaper for 16:9 screens at 1920 × 1080 (animated preview)](docs/preview-16x9.gif)
 
-A planted freshwater aquarium with cardinal tetras, rummy-nose tetras and angelfish.
+A planted freshwater aquarium wallpaper with cardinal tetras, rummy-nose tetras and angelfish: a realistic live fish tank for your desktop.
 
 | Resolution | Also called | Screen | Download |
 |---|---|---|---|
@@ -65,6 +65,26 @@ Pick the one that matches your screen. The 16:9 version is not a crop: the lands
 1. Download one of the ZIP files above (on the file page, use the download button). Do not unpack it.
 2. Drag the ZIP into the Lively window.
 3. Select the wallpaper with your resolution in the library.
+
+## FAQ
+
+**Is this a video or an animated GIF?**
+No. Fish, plants, light and (in the Monster Aquarium) hunts, courtship and rearing are simulated live with WebGL 2, so nothing repeats as a loop.
+
+**Which resolution should I choose for my monitor?**
+Match your screen: 5120 × 1440 for Dual QHD (DQHD) super-ultrawide monitors, 3840 × 1080 for Dual Full HD 32:9 monitors, 1920 × 1080 for 16:9 laptops and monitors. Other aspect ratios are cropped; a 16:10 laptop loses a strip left and right.
+
+**Can I use it without Lively Wallpaper?**
+Yes. Open `index.html` of a wallpaper folder in a browser with WebGL 2. Keys: `F` fullscreen, `N` night light, `I` credits.
+
+**Does it need an internet connection?**
+No, all versions work offline.
+
+**Is it free?**
+Yes. Code under MIT, images under CC BY-SA 4.0 (see [Licence](#licence)).
+
+**How much load does it put on my graphics card?**
+Performance has not been benchmarked on graphics hardware. Frame rate is capped at 30 fps, and more pixels mean more load. Feedback via *Issues* is welcome.
 
 ## Technical notes
 
@@ -95,7 +115,7 @@ Code: MIT. Images: CC BY-SA 4.0; those of the freshwater Aquarium are based on p
 ---
 
 ## Deutsch
-**Lebende Bildschirmhintergründe, in Echtzeit simuliert. Kein Video, keine Schleife.** Gedacht für [Lively Wallpaper](https://github.com/rocksdanister/lively) unter Windows; sie laufen auch in Browsern mit WebGL 2.
+**Animierte Aquarium-Hintergründe (Live-Wallpaper) für den Windows-Desktop: kostenlos, quelloffen, in Echtzeit simuliert. Kein Video, keine Schleife.** Gedacht für [Lively Wallpaper](https://github.com/rocksdanister/lively) unter Windows, in Fassungen für **Ultrawide-Monitore im Format 32:9 (5120 × 1440 und 3840 × 1080)** und für **16:9-Bildschirme (1920 × 1080)**. Sie laufen auch in Browsern mit WebGL 2.
 
 ### Monster Aquarium (neu)
 Eine fantastische Tiefsee, in der Räuber und Beute jagen, fliehen, sich paaren und ihren Nachwuchs aufziehen.
