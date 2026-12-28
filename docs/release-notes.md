@@ -1,3 +1,19 @@
+# Release 2.2 — Monster Aquarium Feeding
+
+## Deutsch
+- Alle Tiere sind jetzt räumliche 3D-Körper und bleiben auch beim Wenden volumig.
+- Der Jäger verschluckt den größten Teil seiner Beute mit dem ersten Biss. Übrig bleiben ein paar arttypische Brocken mit sichtbaren Bruchflächen und etwas Blut.
+- Die Brocken werden nicht ausgeblendet: Sie treiben im Becken, bis der Jäger oder seine Nachbarn sie mit den Zähnen packen, Stücke abreißen und hinunterschlucken.
+- Neuer Regler *Fressszenen* (Voreinstellung 80 %).
+- Höhere Last für die Grafikkarte als bisher.
+
+## English
+- All animals are now solid 3D bodies and keep their volume while turning.
+- The hunter swallows the greater part of its prey with the first bite. A few chunks typical of the species remain, with visible torn faces and a little blood.
+- The chunks do not fade out: they drift in the tank until the hunter or its neighbours seize them with their teeth, tear off pieces and swallow them.
+- New slider *Feeding scenes* (default 80 %).
+- Heavier on the graphics card than before.
+
 # Release 2.1 — Monster Aquarium 16:9
 
 ## Deutsch

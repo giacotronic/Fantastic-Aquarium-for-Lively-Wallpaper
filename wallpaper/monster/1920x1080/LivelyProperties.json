@@ -1,4 +1,12 @@
 {
+ "action": {
+  "type": "slider",
+  "text": "Fressszenen / Feeding scenes (0 = ruhig/calm)",
+  "value": 80,
+  "min": 0,
+  "max": 100,
+  "step": 5
+ },
  "tempo": {
   "type": "slider",
   "text": "Tempo (%)",

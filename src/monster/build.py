@@ -61,66 +61,22 @@ for i,n in enumerate(['hard','back','mid'],1):
 halo=cv2.GaussianBlur(vis,(0,0),4*PPU)*0.55+cv2.GaussianBlur(vis,(0,0),17*PPU)*0.8+cv2.GaussianBlur(vis,(0,0),55*PPU)*0.55
 halo=cv2.resize(halo+vis*0.35,((960,540) if TALL else (1280,360)),interpolation=cv2.INTER_AREA)
 A['halo']=b64(u8(halo),'JPEG',quality=88)
+os.makedirs(HERE+'/out',exist_ok=True)
 u8(prev).save(HERE+('/out/static16.png' if TALL else '/out/static.png'))
-# ---------- creatures ----------
-NAMES=['horror','maw','blade','squid','puffer','prism','shrimp']
-S,SH=4096,2048
-parts=[]
-for n in NAMES:
-    m=json.load(open(f'{HERE}/out/c/{n}.json'))
-    for p in m['parts']:
-        im=np.array(Image.open(f'{HERE}/out/c/{n}_{p}.png').convert('RGBA')).astype(np.float32)/255
-        h,w=im.shape[:2]
-        g=np.array(Image.open(f'{HERE}/out/c/{n}_{p}_glow.png').convert('RGBA')).astype(np.float32)/255
-        g=cv2.resize(g,(w,h)); g=(g[...,:3]*g[...,3:]).astype(np.float32)
-        pad=int(w*0.05)
-        g=np.pad(g,((pad,pad),(pad,pad),(0,0))); im=np.pad(im,((pad,pad),(pad,pad),(0,0)))
-        bloom=cv2.GaussianBlur(g,(0,0),w*0.005)*0.45+cv2.GaussianBlur(g,(0,0),w*0.022)*0.55+g*0.10
-        mask=(im[...,3]>0.008)|(bloom.max(-1)>0.02)
-        ys,xs=np.nonzero(mask)
-        y0,y1,x0,x1=max(0,ys.min()-3),min(mask.shape[0],ys.max()+4),max(0,xs.min()-3),min(mask.shape[1],xs.max()+4)
-        fx0,fx1,fz0,fz1=m['frame']
-        ux=(fx1-fx0)/w; uz=(fz1-fz0)/h
-        box=[fx0+(x0-pad)*ux, fz1-(y0-pad)*uz, (x1-x0)*ux, (y1-y0)*uz]
-        # soft edge so the halo never ends in a straight line
-        bl=bloom[y0:y1,x0:x1].copy(); hh,ww=bl.shape[:2]; r=max(6,int(w*0.03))
-        ex=np.clip(np.minimum(np.arange(ww),np.arange(ww)[::-1])/r,0,1); ey=np.clip(np.minimum(np.arange(hh),np.arange(hh)[::-1])/r,0,1)
-        bl*= (ex[None,:]*ey[:,None])[...,None]
-        parts.append(dict(n=n,p=p,img=im[y0:y1,x0:x1],glow=bl,box=box,meta=m))
-atlas=np.zeros((SH,S,4),np.float32); glow=np.zeros((SH,S,3),np.float32)
-x=y=8; rowh=0
-for q in sorted(parts,key=lambda q:-q['img'].shape[0]):
-    h,w=q['img'].shape[:2]
-    if x+w+12>S: x=8; y+=rowh+20; rowh=0
-    assert y+h<SH, 'atlas full'
-    atlas[y:y+h,x:x+w]=q['img']; glow[y:y+h,x:x+w]=q['glow']; q['rect']=[x/S,y/SH,w/S,h/SH]
-    x+=w+20; rowh=max(rowh,h)
-print('atlas used rows',y+rowh)
-A['atlas']=b64(u8(atlas),'WEBP',quality=94,alpha_quality=100,method=5)
-A['glow']=b64(u8(cv2.resize(glow,(S//2,SH//2),interpolation=cv2.INTER_AREA)),'JPEG',quality=90)
-# body thickness per creature, in model space
-TS=1024; thick=np.zeros((TS,TS),np.float32); cre={}
-x=y=4; rowh=0
-for n in NAMES:
-    m=json.load(open(f'{HERE}/out/c/{n}.json'))
-    al=np.array(Image.open(f'{HERE}/out/c/{n}_body.png').convert('RGBA'))[...,3]
-    h,w=al.shape
-    k=int(w*0.07)|1
-    body=cv2.morphologyEx((al>200).astype(np.uint8),cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(k,k)))
-    num,lab,st,_=cv2.connectedComponentsWithStats(body)
-    body=(lab==1+np.argmax(st[1:,4])).astype(np.uint8)
-    dist=cv2.distanceTransform(np.pad(body,1),cv2.DIST_L2,5)[1:-1,1:-1]
-    t=np.sqrt(dist/dist.max()); t=cv2.GaussianBlur(t,(0,0),w*0.02)
-    tw=300; th=int(round(h*tw/w))
-    if x+tw+8>TS: x=4; y+=rowh+8; rowh=0
-    thick[y:y+th,x:x+tw]=cv2.resize(t,(tw,th),interpolation=cv2.INTER_AREA)
-    fx0,fx1,fz0,fz1=m['frame']
-    c=dict(frame=[fx0,fz1,fx1-fx0,fz1-fz0],thick=[x/TS,y/TS,tw/TS,th/TS],hinge=m.get('hinge'),maxopen=m.get('maxopen',0),parts={})
-    for q in parts:
-        if q['n']==n: c['parts'][q['p']]=dict(rect=q['rect'],box=q['box'])
-    cre[n]=c; x+=tw+8; rowh=max(rowh,th)
-A['thick']=b64(u8(np.dstack([thick]*3)),'PNG',optimize=True)
-A['cre']=cre
+# ---------- creatures: solid meshes with baked textures ----------
+A['m3']={}
+X=HERE+'/out3d/'
+for n in ['horror','maw','blade','squid','puffer','prism','shrimp']:
+    m=json.load(open(X+n+'.json'))
+    col=np.array(Image.open(X+n+'_col.png').convert('RGB'))
+    al=np.array(Image.open(X+n+'_alpha.png').convert('L'))
+    al=np.where(al>0,al,255)          # unused texels between the islands stay solid
+    gl_=Image.open(X+n+'_glow.png').convert('RGB'); gl_=gl_.resize((gl_.width//2,gl_.height//2),Image.LANCZOS)
+    m['col']=b64(Image.fromarray(np.dstack([col,al]),'RGBA'),'WEBP',quality=92,alpha_quality=90,method=5,exact=True)
+    m['glow']=b64(gl_,'JPEG',quality=88)
+    m['bin']=base64.b64encode(open(X+n+'.bin','rb').read()).decode()
+    A['m3'][n]=m
+    print(n,'verts',m['nv'],'mesh kB',len(m['bin'])//1024)
 eco=open(HERE+'/ecosystem.js').read()
 s=open(HERE+'/app.html').read().replace('__WIDTH__',str(W)).replace('__HEIGHT__',str(H)).replace('/*__ECOSYSTEM__*/',eco).replace('__ASSETS__',json.dumps(A))
 out=f'{HERE}/Monster_Aquarium_{W}x{H}.html'

@@ -32,11 +32,14 @@ Four ranks, each preying on those below (and sometimes on the young or unwary ab
 | 2 | **Blade hunter** (Klingenjäger): a fast, long-jawed chaser |
 | 1 | **Prism schoolers, ember shrimps, spike puffers, ink ghosts** (Prismenschwärmer, Glutgarnele, Stachelkugel, Tintengeist) |
 
-- About 36 animals in 32:9 and about 30 in 16:9, paced to be calm: only one hunt at a time, roughly every half minute
-- Prey fights back: schools scatter, shrimps flick away, puffers inflate, ink ghosts blind the hunter with ink, many hide in crevices
+- About 36 animals in 32:9 and about 30 in 16:9, all of them solid 3D bodies that stay full when they turn
+- **Feeding** happens in the middle of ordinary aquarium life: the hunter chases its prey, lunges and swallows the greater part with the first bite; a little blood seeps out and only a few chunks are left
+- Nothing simply fades away: the chunks drift in the tank until the hunter or its neighbours seize them with their teeth, tear off pieces and swallow them
+- The **Feeding scenes** slider sets how often: about 1.6 catches per minute at 80 % (default), about 2.1 at 100 %, about 0.8 at 0 %
+- Prey fights back: schools scatter, shrimps flick away, puffers inflate, ink ghosts squirt clouds of ink; now and then one escapes
 - Courtship, guarded clutches, hatching and young that follow their parents; every few minutes a visitor arrives from the open sea to court the nightmare fish
 - The population regulates itself: surplus young of the large species move out, and newcomers arrive when a species runs low
-- *Customise* panel in Lively: **tempo** (40–150 %), night light, info
+- *Customise* panel in Lively: **tempo** (40–150 %), **feeding scenes**, night light, info
 
 ## Aquarium
 
@@ -97,7 +100,7 @@ Performance has not been benchmarked on graphics hardware. Frame rate is capped 
 | Default maximum render width | 5120 px | 3840 px | 1920 px |
 
 ### Monster Aquarium
-- Creatures and landscape are original 3D models, built procedurally and path traced with Blender (Cycles), then animated live
+- Creatures and landscape are original 3D models, built procedurally in Blender. The landscape is path traced; the creatures are exported as light 3D meshes with textures baked in Cycles (`src/monster/export3d.py`) and lit live
 - 32:9: the landscape is rendered at 5120 × 1440; the 3840 × 1080 version is scaled down from that render
 - 16:9: its own composition, rendered at 2560 × 1440 and scaled down to 1920 × 1080
 - Default maximum render width equals the version's width; `?tempo=70` changes the pace in a browser
@@ -105,7 +108,8 @@ Performance has not been benchmarked on graphics hardware. Frame rate is capped 
 All versions of both wallpapers: other aspect ratios are cropped (a 16:10 laptop loses a strip left and right), capped at 30 fps, work offline. In a browser, `?fps=60` and `?width=…` change frame rate and maximum render width.
 
 ## Known limitations
-- Fish turning straight towards the viewer look less convincing than in side view.
+- The Monster Aquarium now draws about half a million triangles per frame, clearly more than earlier releases.
+- Large fish in the Aquarium turning straight towards the viewer look less convincing than in side view.
 - Large fish in the Monster Aquarium occasionally pass in front of one another.
 - Performance has not been benchmarked on graphics hardware. Feedback via *Issues* is welcome.
 
@@ -129,10 +133,13 @@ Eine fantastische Tiefsee, in der Räuber und Beute jagen, fliehen, sich paaren 
 Die 16:9-Fassung ist kein Ausschnitt: Kristallgrotte, Skelett und Ruinen sind für das höhere Bild neu angeordnet und eigens gerendert, die Tiere etwas kleiner und weniger zahlreich.
 
 - **Vier Rangstufen:** Albtraumfisch ▸ Laternenschlund ▸ Klingenjäger ▸ Prismenschwärmer, Glutgarnele, Stachelkugel, Tintengeist
-- Rund 36 Tiere in 32:9 und rund 30 in 16:9, in ruhigem Rhythmus: immer nur eine Jagd, etwa jede halbe Minute
-- Die Beute wehrt sich: Schwärme stieben auseinander, Garnelen schnellen weg, Kugelfische blähen sich auf, Tintengeister blenden den Jäger mit Tinte
+- Rund 36 Tiere in 32:9 und rund 30 in 16:9, alle als räumliche 3D-Körper, die auch beim Wenden volumig bleiben
+- **Gefressen** wird mitten im normalen Aquariumleben: Der Jäger verfolgt seine Beute, stößt zu und verschluckt den größten Teil mit dem ersten Biss; etwas Blut tritt aus, und nur ein paar Brocken bleiben übrig
+- Nichts wird einfach ausgeblendet: Die Brocken treiben im Becken, bis der Jäger oder seine Nachbarn sie mit den Zähnen packen, Stücke abreißen und hinunterschlucken
+- Der Regler **Fressszenen** bestimmt die Häufigkeit: etwa 1,6 Fänge pro Minute bei 80 % (Voreinstellung), etwa 2,1 bei 100 %, etwa 0,8 bei 0 %
+- Die Beute wehrt sich: Schwärme stieben auseinander, Garnelen schnellen weg, Kugelfische blähen sich auf, Tintengeister stoßen Tintenwolken aus; ab und zu entkommt ein Tier
 - Balz, bewachte Gelege, Schlupf und Jungtiere, die ihren Eltern folgen; alle paar Minuten kommt Besuch aus dem offenen Meer zum Albtraumfisch
-- In Lively unter *Anpassen*: **Tempo** (40–150 %), Nachtlicht, Info
+- In Lively unter *Anpassen*: **Tempo** (40–150 %), **Fressszenen**, Nachtlicht, Info
 
 ### Aquarium
 Ein bepflanztes Süßwasseraquarium mit Roten Neons, Rotkopfsalmlern und Skalaren.
@@ -157,7 +164,8 @@ Ein Klick streut Futter (sofern Mauseingaben das Wallpaper erreichen). Nachtlich
 - Andere Seitenverhältnisse werden beschnitten (bei 16:10-Laptops fällt links und rechts ein Streifen weg).
 - Im Monster Aquarium schieben sich große Fische gelegentlich voreinander.
 - In der DQHD-Version des Aquariums stammt der ferne, weichgezeichnete Hintergrund aus dem Rendering in 3840 × 1080.
-- Frontal drehende Fische wirken weniger überzeugend als in der Seitenansicht.
+- Im Aquarium wirken frontal drehende große Fische weniger überzeugend als in der Seitenansicht.
+- Das Monster Aquarium zeichnet jetzt rund eine halbe Million Dreiecke pro Bild, deutlich mehr als frühere Fassungen.
 - Die Leistung ist nicht auf Grafikhardware gemessen.
 
 ### Lizenz
