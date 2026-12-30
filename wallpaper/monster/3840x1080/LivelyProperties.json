@@ -7,6 +7,20 @@
   "max": 100,
   "step": 5
  },
+ "replay": {
+  "type": "checkbox",
+  "text": "Replay-Knopf anzeigen / Show replay button",
+  "value": true
+ },
+ "boss": {
+  "type": "checkbox",
+  "text": "Boss Level einmal pro Stunde / Boss level once an hour",
+  "value": true
+ },
+ "bossnow": {
+  "type": "button",
+  "value": "Boss jetzt rufen / Call the boss now"
+ },
  "tempo": {
   "type": "slider",
   "text": "Tempo (%)",

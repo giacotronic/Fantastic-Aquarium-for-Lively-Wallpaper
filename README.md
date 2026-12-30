@@ -36,10 +36,12 @@ Four ranks, each preying on those below (and sometimes on the young or unwary ab
 - **Feeding** happens in the middle of ordinary aquarium life: the hunter chases its prey, lunges and swallows the greater part with the first bite; a little blood seeps out and only a few chunks are left
 - Nothing simply fades away: the chunks drift in the tank until the hunter or its neighbours seize them with their teeth, tear off pieces and swallow them
 - The **Feeding scenes** slider sets how often: about 1.6 catches per minute at 80 % (default), about 2.1 at 100 %, about 0.8 at 0 %
+- **Boss level:** once an hour a gigantic shark with six rows of teeth in either jaw comes through, turns towards the glass and eats its way across the tank (roughly half of the animals). Newcomers fill it up again within a few minutes
+- **Replay:** the **R** button at the lower right plays back the last three feeding scenes, one per click, newest first. Clicking anywhere else ends a replay. It needs mouse input to reach the wallpaper
 - Prey fights back: schools scatter, shrimps flick away, puffers inflate, ink ghosts squirt clouds of ink; now and then one escapes
 - Courtship, guarded clutches, hatching and young that follow their parents; every few minutes a visitor arrives from the open sea to court the nightmare fish
 - The population regulates itself: surplus young of the large species move out, and newcomers arrive when a species runs low
-- *Customise* panel in Lively: **tempo** (40–150 %), **feeding scenes**, night light, info
+- *Customise* panel in Lively: **tempo** (40–150 %), **feeding scenes**, replay button, boss level (hourly, or call it now), night light, info
 
 ## Aquarium
 
@@ -78,7 +80,7 @@ No. Fish, plants, light and (in the Monster Aquarium) hunts, courtship and reari
 Match your screen: 5120 × 1440 for Dual QHD (DQHD) super-ultrawide monitors, 3840 × 1080 for Dual Full HD 32:9 monitors, 1920 × 1080 for 16:9 laptops and monitors. Other aspect ratios are cropped; a 16:10 laptop loses a strip left and right.
 
 **Can I use it without Lively Wallpaper?**
-Yes. Open `index.html` of a wallpaper folder in a browser with WebGL 2. Keys: `F` fullscreen, `N` night light, `I` credits.
+Yes. Open `index.html` of a wallpaper folder in a browser with WebGL 2. Keys: `F` fullscreen, `N` night light, `I` credits; in the Monster Aquarium also `R` replay and `B` boss.
 
 **Does it need an internet connection?**
 No, all versions work offline.
@@ -137,9 +139,11 @@ Die 16:9-Fassung ist kein Ausschnitt: Kristallgrotte, Skelett und Ruinen sind f�
 - **Gefressen** wird mitten im normalen Aquariumleben: Der Jäger verfolgt seine Beute, stößt zu und verschluckt den größten Teil mit dem ersten Biss; etwas Blut tritt aus, und nur ein paar Brocken bleiben übrig
 - Nichts wird einfach ausgeblendet: Die Brocken treiben im Becken, bis der Jäger oder seine Nachbarn sie mit den Zähnen packen, Stücke abreißen und hinunterschlucken
 - Der Regler **Fressszenen** bestimmt die Häufigkeit: etwa 1,6 Fänge pro Minute bei 80 % (Voreinstellung), etwa 2,1 bei 100 %, etwa 0,8 bei 0 %
+- **Boss Level:** Einmal pro Stunde zieht ein gigantischer Hai mit sechs Zahnreihen je Kiefer durchs Becken, wendet sich zur Scheibe und frisst sich durch den Bestand (rund die Hälfte der Tiere). Nach wenigen Minuten ist das Becken wieder gefüllt
+- **Replay:** Der **R**-Knopf unten rechts spielt die letzten drei Fressszenen ab, pro Klick eine, die neueste zuerst. Ein Klick daneben beendet das Replay. Dafür müssen Mauseingaben das Wallpaper erreichen
 - Die Beute wehrt sich: Schwärme stieben auseinander, Garnelen schnellen weg, Kugelfische blähen sich auf, Tintengeister stoßen Tintenwolken aus; ab und zu entkommt ein Tier
 - Balz, bewachte Gelege, Schlupf und Jungtiere, die ihren Eltern folgen; alle paar Minuten kommt Besuch aus dem offenen Meer zum Albtraumfisch
-- In Lively unter *Anpassen*: **Tempo** (40–150 %), **Fressszenen**, Nachtlicht, Info
+- In Lively unter *Anpassen*: **Tempo** (40–150 %), **Fressszenen**, Replay-Knopf, Boss Level (stündlich oder sofort), Nachtlicht, Info
 
 ### Aquarium
 Ein bepflanztes Süßwasseraquarium mit Roten Neons, Rotkopfsalmlern und Skalaren.

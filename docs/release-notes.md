@@ -1,3 +1,15 @@
+# Release 2.3 — Boss Level and Replay
+
+## Deutsch
+- Neu: *Boss Level*. Einmal pro Stunde frisst sich ein gigantischer Hai durch das Monster Aquarium. In Lively abschaltbar oder sofort auslösbar.
+- Neu: *Replay* der letzten drei Fressszenen über den R-Knopf unten rechts.
+- Fressen mit mehr Details: Bissspuren, Kopfschütteln, zuckende Beute, reißende Gewebefäden, Blut aus den Kiemen, sichtbares Schlucken.
+
+## English
+- New: *Boss level*. Once an hour a gigantic shark eats its way through the Monster Aquarium. Can be switched off or called at once in Lively.
+- New: *Replay* of the last three feeding scenes via the R button at the lower right.
+- Feeding in more detail: tooth marks, head shaking, twitching prey, tearing threads of tissue, blood from the gills, visible swallowing.
+
 # Release 2.2 — Monster Aquarium Feeding
 
 ## Deutsch

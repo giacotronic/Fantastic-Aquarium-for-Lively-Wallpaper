@@ -10,13 +10,39 @@ canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:bl
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#9cc;font:15px system-ui,sans-serif;pointer-events:none;text-align:center;padding:2em}
 #info{position:fixed;left:16px;bottom:16px;max-width:min(560px,90vw);max-height:80vh;overflow:auto;background:rgba(3,10,20,.9);color:#d5e4ee;font:12px/1.5 system-ui,sans-serif;padding:14px 18px;border-radius:8px;display:none}
 #info a{color:#8fd6cf}
-#hint{position:fixed;right:14px;bottom:12px;color:#fff;font:12px system-ui,sans-serif;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:6px;transition:opacity 1.5s;pointer-events:none}
+#hint{position:fixed;left:14px;bottom:12px;color:#fff;font:12px system-ui,sans-serif;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:6px;transition:opacity 1.5s;pointer-events:none}
+/* replay: a porthole with a heavy R inside a winding arrow that doubles as the progress ring */
+#replay{position:fixed;right:22px;bottom:72px;display:flex;align-items:center;gap:14px;font-family:system-ui,"Segoe UI",sans-serif;user-select:none;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .5s,transform .5s,visibility .5s}
+#replay.on{opacity:.82;visibility:visible;transform:none}
+#replay.on:hover,#replay.play{opacity:1}
+#replay button{all:unset;box-sizing:border-box;width:68px;height:68px;cursor:pointer;position:relative;border-radius:50%;transform:rotate(-7deg);transition:transform .15s;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+#replay button:hover{transform:rotate(-7deg) scale(1.08)}
+#replay button:active{transform:rotate(-7deg) scale(.94)}
+#replay button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#replay svg{width:100%;height:100%;display:block;overflow:visible}
+#rtext{color:#fff;text-align:right;line-height:1.25;text-shadow:0 1px 4px #000,0 0 12px rgba(0,0,0,.7);display:none}
+#replay.play #rtext{display:block}
+#rtext b{display:block;font-size:19px;font-weight:900;font-style:italic;letter-spacing:.08em}
+#rtext span{font-size:13px}
+#cutto{position:fixed;inset:0;background:#02060c;opacity:0;pointer-events:none;transition:opacity .45s}
+#cutto.now{opacity:1;transition:none}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Simuliertes Monster-Aquarium"></canvas>
 <div id="msg">Die Tiefsee erwacht …</div>
-<div id="hint">Klick: Futter · F: Vollbild · N: Nachtlicht · I: Info</div>
+<div id="cutto"></div>
+<div id="replay" aria-live="polite"><div id="rtext"><b></b><span></span></div>
+<button type="button" aria-label="Replay: die letzten Fressszenen noch einmal zeigen" title="Replay"><svg viewBox="0 0 100 100" aria-hidden="true">
+<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5d73"/><stop offset="1" stop-color="#8a1fd0"/></linearGradient></defs>
+<circle cx="50" cy="50" r="47" fill="#0b0716" stroke="#fff" stroke-width="3"/>
+<path id="rtrack" d="M69 17.1A38 38 0 1 1 31 17.1" fill="none" stroke="#4a3a66" stroke-width="7"/>
+<path id="rprog" d="M69 17.1A38 38 0 1 1 31 17.1" fill="none" stroke="#59f0df" stroke-width="7" pathLength="100" stroke-dasharray="100 200"/>
+<path d="M45 7 28 12 39 26Z" fill="#59f0df"/>
+<path d="M33 73 40 30H57Q70 30 68 43 66.500 52 58 55L65 73H52.500L47 57H46.500L44 73ZM48.500 48H53Q57 48 57.500 43.500 58 39.500 54 39.500H50Z" fill="url(#rg)" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" fill-rule="evenodd"/>
+<g id="rdots" fill="#fff"><circle cx="40" cy="82" r="3.200"/><circle cx="50" cy="84" r="3.200"/><circle cx="60" cy="82" r="3.200"/></g>
+</svg></button></div>
+<div id="hint">Klick: Futter · R: Replay · B: Boss · F: Vollbild · N: Nachtlicht · I: Info</div>
 <div id="info"><b>Monster Aquarium</b><br>
 Rangordnung: Albtraumfisch ▸ Laternenschlund ▸ Klingenjäger ▸ Prismenschwärmer, Glutgarnele, Stachelkugel, Tintengeist.<br><br>
 <b>Credits</b><br>Alle Kreaturen und die Landschaft sind eigene 3D-Modelle, gerendert mit Blender Cycles; die Bewegung wird live simuliert. Texturen: <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0 1.0). Bilder: CC BY-SA 4.0, Programmcode: MIT, © 2026 giacotronic.</div>
@@ -121,7 +147,7 @@ function make(k,o={}){
 }
 const sizeOf=g=>.30+.70*g;
 const isAdult=f=>f.growth>=.92;
-const alive=f=>!f.gone&&f.state!=='dead'&&f.state!=='eaten'&&f.state!=='held';
+const alive=f=>!f.gone&&f.state!=='boss'&&f.state!=='dead'&&f.state!=='eaten'&&f.state!=='held';
 const count=k=>{let n=0;for(const f of fish)if(f.k===k&&alive(f)&&f.state!=='leave')n++;return n};
 const eggsOf=k=>{let n=0;for(const c of clutches)if(c.k===k)n+=c.n;return n};
 
@@ -316,7 +342,7 @@ const DORSAL={prism:1,blade:1,maw:1,horror:1,squid:1};
 function remain(q,x0,x1,mode,o={}){
  const a=Math.max(x0,.0),b=Math.min(x1,1),pivot=(a+b)/2;
  const r={id:++rid,k:q.k,len:q.len,growth:q.growth,x:q.x,y:q.y,z:q.z,yaw:q.yaw,pitch:0,roll:0,vx:0,vz:0,wp:rr(-.25,.25),wr:rr(-.5,.5),
-  x0,x1,pivot,mode,seed:rr(0,6.28),age:0,claimed:null,inMouth:false,gone:false,leaving:false,
+  x0,x1,pivot,mode,seed:rr(0,6.28),age:0,meal:q.meal||0,claimed:null,inMouth:false,gone:false,leaving:false,
   size:q.len*Math.max(.12,Math.min(.6,b-a))*(mode===1?.6:1),phase:q.phase||0,
   /* both sides of a tear share its shape: seed and slant at either end, height and side of a lengthwise split */
   s0:o.s0??rr(0,6.28),s1:o.s1??rr(0,6.28),k0:o.k0??rr(-.2,.2),k1:o.k1??rr(-.2,.2),zs:o.zs||0,side:o.side||0,sz:o.sz||0};
@@ -344,7 +370,25 @@ function stepRemains(dt){
 }
 
 /* ---------- the catch: a lunge, one big bite, most of the prey goes down at once, a few chunks are left ---------- */
-const CLAMP=.50,GULP=2.1;
+const CLAMP=.85,GULP=2.5;
+/* threads of tissue that stretch between the jaws and what is torn away, until they snap */
+const strands=[];
+const gillAt=(p,d)=>({x:p.x+d*p.len*(p.k==='blade'?.20:.12),z:p.z-p.len*.05});
+function strand(p,r,d,n){for(let i=0;i<n;i++)strands.push({p,r,d,t:0,cut:0,max:rr(.10,.26)+p.len*.06,dz:rr(-.03,.03),seed:rr(0,6.28),w:rr(.010,.018)})}
+function ends(s){const J=jawPoint(s.p,s.d),{ext}=span(s.r),h=ext*.46;
+ return[J.x,s.p.y-.05,J.z+teeth(s.p)*.6+s.dz*.6,s.r.x-s.d*h*Math.abs(Math.cos(s.r.pitch)),s.r.y-.04,s.r.z-s.d*h*Math.sin(s.r.pitch)*(Math.cos(s.r.yaw)<0?-1:1)+s.dz]}
+function stepStrands(dt){for(let i=strands.length-1;i>=0;i--){const s=strands[i];s.t+=dt;
+ if(s.r.gone||s.p.gone||(s.r.inMouth&&s.t>.1)){s.cut=s.cut||.01}
+ if(!s.cut){const e=ends(s);if(Math.hypot(e[3]-e[0],e[5]-e[2])>s.max||s.t>1.8){s.cut=.01;s.last=e;blood((e[0]+e[3])/2,e[1]-.05,(e[2]+e[5])/2,s.r,1)}}
+ else s.cut+=dt*2.2;
+ if(s.cut>=1)strands.splice(i,1)}}
+/* shreds of pale flesh that drift down from a bite */
+function shreds(x,y,z,n){for(let i=0;i<n;i++)scrap(x+rr(-.03,.03),y,z+rr(-.03,.03),rnd()<.5?[.95,.74,.66]:[.74,.42,.38])}
+/* the lump of a swallowed morsel travels down the throat; a full belly shows for a while */
+function lump(p,e,size){p.gx=lerp(.80,.46,e);p.ga=size*Math.min(1,e*5)}
+function digest(dt){for(const f of fish){
+ if(f.ga&&f.state!=='scene'){f.gx+=(.48-f.gx)*Math.min(1,dt*1.2);f.ga+=(Math.min(f.ga,.05)-f.ga)*Math.min(1,dt*.9);f.ga-=dt*.0016;if(f.ga<0)f.ga=0}}
+ for(const r of remains)if(r.wag>0)r.wag=Math.max(0,r.wag-dt*(r.claimed===scene&&scene?.022:.045))}
 /* how tall the throat and the prey are, relative to body length */
 const THROAT={blade:.19,maw:.40,horror:.36},HEIGHT={prism:.24,shrimp:.16,puffer:.40,squid:.24,blade:.21,maw:.45,horror:.42};
 function startScene(p,q){
@@ -357,7 +401,7 @@ function startScene(p,q){
  for(const f of [p,q]){f.state='scene';f.st=0;f.dodgeT=0;f.love=0;f.scale=1}
  scene={p,q,d,dq,at,t:0,phase:'lunge',from:{x:p.x,y:p.y,z:p.z},v:Math.min(q.v,.5),main:null,gulps:0};
  {const g=mouthAt(p,d,q.x+dq*(at-.55)*q.len,q.z);scene.dur=clamp(Math.hypot(g.x-p.x,g.z-p.z)*.48,.36,1)}
- stats.scenes=(stats.scenes||0)+1;
+ stats.scenes=(stats.scenes||0)+1;q.meal=scene.meal=stats.scenes;
  /* small fry nearby bolts */
  for(const f of fish)if(f!==q&&f.S.lvl===1&&alive(f)&&f.state!=='hide'&&dist(f,q)<.9){f.dodgeT=.35;f.dodgeDir=[f.x-q.x+rr(-.2,.2),rr(-.4,.4),f.z-q.z+rr(-.3,.3)];f.flash=.5}
 }
@@ -385,7 +429,8 @@ function sever(sc){
    rest.push(place(near?remain(q,m,2,0,{s0:s2,k0:k2}):remain(q,-1,m,0,{s1:s2,k1:k2})));
   }}
  rest.forEach((r,i)=>{r.vx=d*rr(.20,.32)*(1+i*.4);r.vz=(r.side||rr(-1,1))*rr(.05,.12);r.wp=rr(-.9,.9);r.wr=rr(-1.1,1.1);r.dy=rr(-.12,.16);r.bleed=5});
- sc.rest=rest;main.bleed=2.2;
+ sc.rest=rest;main.bleed=2.2;main.wag=.075;main.wx=at;main.wa=1;p.yaw=d>0?0:Math.PI;
+ rest.forEach((r,i)=>{r.wag=.05;if(i<2)strand(p,r,d,i?1:3)});shreds(jawPoint(p,d).x,p.y-.05,jawPoint(p,d).z,2);
  const M=jawPoint(p,d);
  burst('scale',M.x,p.y-.05,M.z,5,q.S.col,.5);burst('bubble',M.x,p.y,M.z,8,[.7,.9,1],.7);scrap(M.x,p.y,M.z-.04,q.S.col);
  blood(M.x+d*p.len*.03,p.y-.12,M.z,q,3);
@@ -434,8 +479,15 @@ function stepScene(dt){
   if(u>=1){sc.phase='clamp';sc.t=0;const M=jawPoint(p,d);burst('bubble',M.x,p.y,M.z,6,[.7,.9,1],.7)}
  }else if(sc.phase==='clamp'){ /* the jaws shut on it, a shake of the head */
   const u=clamp(sc.t/CLAMP,0,1),g=mouthAt(p,d,cx,q.z);
-  p.x=g.x;p.z=g.z;p.y=q.y-grip(p,q);p.jaw=1-.80*smooth(u/.55);
-  q.pitch=Math.sin(sc.t*34)*.10*(1-u*.4);p.phase+=dt*14;p.amp=.05;p.roll=Math.sin(sc.t*22)*.05;
+  const shake=Math.sin(sc.t*21)*smooth(u/.25)*(1-u*.3);
+  p.x=g.x+shake*.012;p.z=g.z;p.y=q.y-grip(p,q);
+  /* bite, loosen, bite deeper */
+  p.jaw=1-.72*smooth(u/.26)+.26*smooth((u-.40)/.12)*(1-smooth((u-.55)/.14))-.10*smooth((u-.55)/.14);
+  p.yaw=yaw+shake*.20*d;q.yaw=(dq>0?0:Math.PI)+shake*.30*d;q.bend=shake*.55+.25*smooth(u/.3);
+  q.wx=sc.at;q.wa=.35*smooth(u/.2)+.65*smooth((u-.5)/.2);q.flash=.5*(1-u);
+  if(u>.18&&!sc.b1){sc.b1=1;const M=jawPoint(p,d);blood(M.x+d*p.len*.02,p.y-.12,M.z,q,1);burst('scale',M.x,p.y-.08,M.z,4,q.S.col,.35)}
+  if(u>.62&&!sc.b2){sc.b2=1;const M=jawPoint(p,d);blood(M.x+d*p.len*.02,p.y-.12,M.z,q,2);burst('scale',M.x,p.y-.08,M.z,4,q.S.col,.45);shreds(M.x,p.y-.05,M.z,1)}
+  q.pitch=Math.sin(sc.t*31)*.09*(1-u*.5);q.amp=.10*(1-u*.5);p.phase+=dt*14;p.amp=.05;p.roll=shake*.07;
   if(u>=1){sever(sc);sc.phase='gulp';sc.t=0}
  }else{ /* swallowing in a few strong gulps */
   const u=clamp(sc.t/GULP,0,1),r=sc.main,n=3,w=u/.82*n,i=Math.min(n-1,Math.floor(w)),e=u>=.82?1:(i+smooth((w-i)/.62))/n;
@@ -443,7 +495,9 @@ function stepScene(dt){
   p.jaw=u>=.82?.30*(1-smooth((u-.82)/.15)):.16+.34*Math.pow(Math.sin(Math.min(1,(w-i)/.75)*Math.PI),2);
   const J=jawPoint(p,d),fit=clamp(Math.min(THROAT[p.k]/HEIGHT[r.k]*p.len/r.len,p.len*.60/((Math.min(r.x1,1)-Math.max(r.x0,0))*r.len)),.45,1);
   r.scale=lerp(1,fit,smooth(e*1.6));r.x=J.x+sc.off.x*r.scale-d*p.len*.20*e;r.z=J.z+sc.off.z+p.len*.03*e;r.y=p.y+grip(p,q);
-  if(i>sc.gulps&&u<.82){sc.gulps=i;burst('bubble',J.x,p.y,J.z,3,[.7,.9,1],.5);blood(J.x+d*p.len*.03,p.y-.12,J.z,r,1)}
+  lump(p,e,clamp(.10+r.len/p.len*.16,.12,.24));p.pitch=.10*Math.sin(Math.min(1,(w-i)/.75)*Math.PI)*(u<.82?1:0);
+  r.phase+=dt*24;
+  if(i>sc.gulps&&u<.82){sc.gulps=i;{const g=gillAt(p,d);blood(g.x,p.y-p.len*.12,g.z,r,1);burst('bubble',g.x,p.y-p.len*.12,g.z,3,[.7,.9,1],.35);burst('scale',J.x,p.y-.08,J.z,2,SP[r.k].col,.3)}shreds(J.x,p.y-.05,J.z-.02,1);burst('bubble',J.x,p.y,J.z,3,[.7,.9,1],.5);blood(J.x+d*p.len*.03,p.y-.12,J.z,r,1)}
   if(!sc.called&&u>.30){sc.called=true;callNeighbours(sc)}
   if(u>=1){r.gone=true;endScene(sc)}
  }
@@ -481,7 +535,7 @@ const tall=r=>HEIGHT[r.k]*r.len*(r.side?.55:1);
 /* what does not fit is bitten off: the inner part stays between the teeth, the rest drifts away with its own torn face */
 function biteOff(s){
  const{p,r,d}=s,{a,b,ext,s:dir}=span(r),near=dir===d,base={side:r.side,zs:r.zs,sz:r.sz};
- const part=(x0,x1,o)=>{const n=remain({k:r.k,len:r.len,growth:r.growth,x:r.x,y:r.y,z:r.z,yaw:r.yaw,phase:r.phase},x0,x1,r.mode,{...base,...o});
+ const part=(x0,x1,o)=>{const n=remain({meal:r.meal,k:r.k,len:r.len,growth:r.growth,x:r.x,y:r.y,z:r.z,yaw:r.yaw,phase:r.phase},x0,x1,r.mode,{...base,...o});
   n.x=r.x+dir*(n.pivot-r.pivot)*r.len;n.pitch=r.pitch;n.roll=r.roll;n.age=r.age;return n};
  const free=(n,v)=>{n.vx=d*rr(.16,.28)*v;n.vz=(n.side||rr(-1,1))*rr(.04,.12);n.wp=rr(-1,1);n.wr=rr(-1,1);n.dy=rr(-.1,.1);if(r.age<40)n.bleed=3;s.rest=n};
  let inner=r;
@@ -523,7 +577,7 @@ function stepScavenge(s,dt){
   const u=clamp(s.t/.30,0,1),e=u*u*(1.6-.6*u),{ext}=span(r),g=mouthAt(p,d,r.x+d*(s.cut?s.cut-ext/2:ext*.04),r.z),gape=p.len*(p.k==='blade'?.035:.085);
   p.x=lerp(s.from.x,g.x,e);p.z=lerp(s.from.z,g.z+gape-teeth(p),e);p.y=lerp(s.from.y,r.y-grip(p,r),e);
   p.jaw=Math.max(p.jaw,smooth(u/.55));p.phase+=dt*16;p.amp=.055;
-  if(u>=1){s.phase='hold';s.t=0;r.inMouth=true;const J=jawPoint(p,d);s.off={x:r.x-J.x,z:r.z-J.z};s.turn=[r.pitch,r.roll];s.gape=gape;
+  if(u>=1){s.phase='hold';s.t=0;r.inMouth=true;const J=jawPoint(p,d);s.off={x:r.x-J.x,z:r.z-J.z};s.turn=[r.pitch,r.roll];s.ry=r.yaw;s.gape=gape;
    burst('bubble',J.x,p.y-.05,J.z,5,[.7,.9,1],.6)}
  }else if(s.phase==='hold'){ /* the teeth close, the head shakes and tugs */
   const H=s.cut?.90:.65,u=clamp(s.t/H,0,1),q=smooth(u/.5),sh=Math.sin(s.t*24)*(1-u*.5);
@@ -533,11 +587,12 @@ function stepScavenge(s,dt){
   const drop=s.gape*Math.min(1,dt/.16*1.0);if(s.t<.20&&s.gape>0){const k=Math.min(drop,s.gape-(s.low||0));if(k>0){s.low=(s.low||0)+k;p.z-=k;s.off.z+=k}}
   const J=jawPoint(p,d),flat=v=>Math.round(v/Math.PI)*Math.PI;
   r.pitch=lerp(s.turn[0],flat(s.turn[0]),q)+sh*.10;r.roll=lerp(s.turn[1],flat(s.turn[1]),q)+sh*.08;
-  r.x=J.x+s.off.x;r.z=J.z+lerp(s.off.z,teeth(p),q*.7)+sh*.012;r.y=p.y+grip(p,r);
+  p.yaw=yaw+sh*(s.cut?.20:.10)*d;r.yaw=s.ry+sh*(s.cut?.34:.16)*d;
+  r.x=J.x+s.off.x+Math.abs(sh)*.01*d;r.z=J.z+lerp(s.off.z,teeth(p),q*.7)+sh*.012;r.y=p.y+grip(p,r);
   if(!s.bit&&s.t>.16){s.bit=1;burst('scale',J.x,p.y-.06,J.z,3,SP[r.k].col,.35);if(r.age<40)blood(J.x+d*p.len*.02,p.y-.12,J.z,r,1)}
   if(u>=1){
-   biteOff(s);r=s.r;s.phase='gulp';s.t=0;s.g=0;s.off={x:r.x-J.x,z:r.z-J.z};
-   if(s.cut){burst('scale',J.x,p.y-.05,J.z,3,SP[r.k].col,.4);if(r.age<40)blood(J.x+d*p.len*.03,p.y-.12,J.z,r,2);scrap(J.x,p.y,J.z-.03,SP[r.k].col)}
+   r.yaw=s.ry;p.yaw=yaw;biteOff(s);r=s.r;s.phase='gulp';if(s.rest&&!s.rest.gone&&s.cut)strand(p,s.rest,d,3);s.t=0;s.g=0;s.off={x:r.x-J.x,z:r.z-J.z};
+   if(s.cut){burst('scale',J.x,p.y-.05,J.z,3,SP[r.k].col,.4);if(r.age<40)blood(J.x+d*p.len*.03,p.y-.12,J.z,r,2);scrap(J.x,p.y,J.z-.03,SP[r.k].col);shreds(J.x,p.y-.05,J.z-.02,2)}
   }
  }else{ /* chewed and worked down the throat in a few gulps; it vanishes behind the teeth, nowhere else */
   const G=1.9,u=clamp(s.t/G,0,1),n=3,w=u/.80*n,i=Math.min(n-1,Math.floor(w)),e=u>=.80?1:(i+smooth((w-i)/.6))/n;
@@ -546,7 +601,8 @@ function stepScavenge(s,dt){
   const J=jawPoint(p,d),fit=clamp(THROAT[p.k]*p.len/tall(r),.6,1);
   r.scale=lerp(1,fit,smooth(e*1.5));r.pitch+=(Math.round(r.pitch/Math.PI)*Math.PI-r.pitch)*Math.min(1,dt*6);
   r.x=J.x+s.off.x*r.scale-d*(p.len*.22+(s.cut?0:span(r).ext*.5))*e;r.z=J.z+lerp(s.off.z,teeth(p)+p.len*.01,e);r.y=p.y+grip(p,r);
-  if(i>s.g&&u<.8){s.g=i;burst('bubble',J.x,p.y,J.z,2,[.7,.9,1],.45);if(r.age<40&&rnd()<.6)blood(J.x+d*p.len*.02,p.y-.12,J.z,r,1);if(rnd()<.5)scrap(J.x,p.y,J.z-.02,SP[r.k].col)}
+  lump(p,e,Math.max(p.ga&&p.gx<.55?0:0,clamp(tall(r)/p.len*.35,.05,.13)));p.pitch=.05*Math.sin(Math.min(1,(w-i)/.75)*Math.PI)*(u<.8?1:0);
+  if(i>s.g&&u<.8){s.g=i;if(r.age<40&&rnd()<.5){const g=gillAt(p,d);blood(g.x,p.y-p.len*.12,g.z,r,1)}burst('bubble',J.x,p.y,J.z,2,[.7,.9,1],.45);if(r.age<40&&rnd()<.6)blood(J.x+d*p.len*.02,p.y-.12,J.z,r,1);if(rnd()<.5)scrap(J.x,p.y,J.z-.02,SP[r.k].col)}
   if(u>=1)endScavenge(s,true);
  }
 }
@@ -857,7 +913,76 @@ function restock(dt){
    for(let i=0;i<6;i++){const f=make('prism',{x:side*(W.enter+i*.2),y:y+rr(-.3,.3),z:z0+rr(-.25,.25),yaw:side<0?0:Math.PI,alpha:0,age:rr(0,200)});
     f.hunger=.35;f.mate=rr(8,20);f.goal=[side*rr(0,W.welcome),y,rr(...W.welcomeZ)];f.roamT=9;inc(stats.immigr,'prism')}}}
 }
+/* ---------- the boss: once an hour a gigantic shark comes through and eats its way across the tank ---------- */
+let boss=null,bossWish=0;
+const BOSS={size:TALL?1.28:1.10,gape:1,
+ /* time, distance along its way, depth, height, heading towards the viewer */
+ path:TALL?[[0,-7.6,.3,2.9,.30],[3.6,-1.2,.0,3.0,.42],[5.0,-.2,-1.3,3.05,1.28],[6.5,.2,-1.7,3.05,1.34],[8.2,2.0,-.4,2.9,.42],[10.0,6.6,.1,2.8,.12],[14.2,18.2,.2,2.8,.05]]
+  :[[0,-9.8,.3,2.10,.30],[3.6,-2.4,.0,2.16,.42],[5.0,-.6,-1.3,2.22,1.28],[6.5,.0,-1.7,2.22,1.34],[8.2,2.6,-.4,2.12,.42],[10.0,8.2,.1,2.05,.12],[14.2,18.6,.2,2.05,.05]],
+ bites:[1.55,2.35,3.15,3.95,6.05,7.25,7.95,8.60,9.25,9.90]};
+function bossPose(t){const P=BOSS.path;let i=0;while(i<P.length-2&&P[i+1][0]<t)i++;
+ const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],e=P[Math.min(P.length-1,i+2)],h=c[0]-b[0],u=clamp((t-b[0])/h,0,1),o=[];
+ for(let k=1;k<5;k++){const m0=(c[k]-a[k])/Math.max(.1,c[0]-a[0])*h,m1=(e[k]-b[k])/Math.max(.1,e[0]-b[0])*h,u2=u*u,u3=u2*u;
+  o.push((2*u3-3*u2+1)*b[k]+(u3-2*u2+u)*m0+(-2*u3+3*u2)*c[k]+(u3-u2)*m1)}
+ return o}
+function callBoss(){if(!boss&&!bossWish)bossWish=1}
+function startBoss(){
+ bossWish=0;const d=rnd()<.5?1:-1;for(const p of [...pairs])endPair(p);
+ const n=fish.filter(alive).length;
+ boss={d,t:0,x:-20*d,y:.3,z:2.1,yaw:d>0?0:Math.PI,roll:0,size:BOSS.size,jaw:.4,phase:0,bite:0,quota:Math.round(n*.72),eaten:0,prey:[],gore:0};stats.bosses=(stats.bosses||0)+1;
+}
+function stepBoss(dt){
+ if(bossWish&&!scene&&!scavs.length&&!fish.some(f=>f.state==='gag'||f.state==='held'))startBoss();
+ const B=boss;if(!B)return;const s=dt/.72,d=B.d;B.t+=s;
+ /* in the middle it comes right up to the glass */
+ const S=B.size=BOSS.size*(1+(TALL?.42:.34)*smooth((B.t-3.9)/1.5)*(1-smooth((B.t-6.5)/1.6)));
+ const[px,py,pz,h]=bossPose(B.t),ox=B.x;B.x=px*d;B.y=py;B.z=pz+.05*Math.sin(B.t*1.7);B.head=h;
+ /* its nose points along the tank and swings round to the glass in the middle */
+ B.yaw=d>0?-h:Math.PI+h;B.phase+=s*(B.t>4.4&&B.t<7?1.5:2.7);
+ let shut=0;for(const c of BOSS.bites){const u=B.t-c;shut=Math.max(shut,smooth(clamp((u+.15)/.15,0,1))*(1-smooth(clamp((u-.13)/.42,0,1))))}
+ const wide=.74+.24*smooth((B.t-4.2)/.9)*(1-smooth((B.t-6.6)/.8));B.jaw=wide*(1-shut);
+ B.roll=.05*Math.sin(B.t*1.3)*d+(shut>.6?Math.sin(B.t*38)*.022:0);
+ const F=[Math.cos(B.yaw),Math.sin(B.yaw)];
+ const local=f=>{const dx=f.x-B.x,dy=f.y-B.y;return[(dx*F[0]+dy*F[1])/S,(-dx*F[1]+dy*F[0])/S,(f.z-B.z)/S]};
+ /* everybody makes a run for it */
+ if(B.t<9.5)for(const f of fish){if(!alive(f)||f.state==='boss')continue;
+  const dx=(f.x-B.x)*d;if(dx>-1.5&&dx<3.6){f.hidden=false;if(f.state==='hide'||f.state==='rest'||f.state==='tend')f.state='roam';
+   f.dodgeT=.3;f.dodgeDir=[d*(dx<.4?-.6:1),rr(-.2,.2)+(B.y-f.y)*.5,(f.id%2?1:-1)*rr(.1,.6)];if(f.id%3===0&&B.t>3.6&&B.t<6.2)f.dodgeDir=[B.x+F[0]*.8*S-f.x,B.y+F[1]*.8*S-f.y,B.z-.5*S-f.z]; /* some lose their heads and bolt the wrong way */
+   f.v=Math.max(f.v,f.S.sprint*.42);f.flash=Math.max(f.flash,.3);
+   /* the bow wave draws them towards its path */
+   f.y+=(clamp(B.y,-.4,.6)-f.y)*Math.min(1,dt*1.6)}}
+ /* the jaws close: whoever is between them is gone */
+ if(B.bite<BOSS.bites.length&&B.t>=BOSS.bites[B.bite]){B.bite++;let got=0;
+  for(const f of [...fish]){if(!alive(f)||f.state==='boss'||f.alpha<.5||B.eaten>=B.quota)continue;
+   const[u,v,w]=local(f);if(u<-.9||u>1.35||Math.abs(v)>(h>1?1.05:1.6)||w>.45||w<-1.75)continue;
+   if(f.S.lvl===1&&count(f.k)<=2)continue;
+   if(f.guard)f.guard=null;f.target=null;f.pair=null;B.eaten++;got++;
+   inc(stats.catches,'boss');inc(stats.eaten,f.k);f.v=0;f.flash=0;
+   const dq=Math.cos(f.yaw)>=0?1:-1;
+   if(f.len>.55&&(u>.45||rnd()<.55)){ /* the big ones do not fit: part of them drops out between the teeth */
+    const at=rr(.42,.62),out=dq===d?1:0,seedS=rr(0,6.28),k=rr(-.2,.2);
+    const place=r=>{r.x=f.x+dq*(r.pivot-.55)*f.len;r.y=f.y;r.z=f.z+r.side*HEIGHT[f.k]*f.len*.16;r.yaw=dq>0?0:Math.PI;return r};
+    const inn=place(out?remain(f,-1,at,0,{s1:seedS,k1:k}):remain(f,at,2,0,{s0:seedS,k0:k})),end=at+((out?1:0)-at)*.5,s2=rr(0,6.28),k2=rr(-.2,.2);
+    const o1=place(out?remain(f,at,end,0,{s0:seedS,k0:k,s1:s2,k1:k2}):remain(f,end,at,0,{s0:s2,k0:k2,s1:seedS,k1:k})),o2=place(out?remain(f,end,2,0,{s0:s2,k0:k2}):remain(f,-1,end,0,{s1:s2,k1:k2}));
+    for(const r of [o1,o2]){r.vx=d*rr(.1,.6);r.vz=rr(-.35,.1);r.wp=rr(-1.6,1.6);r.wr=rr(-1.6,1.6);r.bleed=6;r.wag=.05;r.meal=0}
+    inn.claimed=B;inn.inMouth=true;f.gone=true;B.prey.push({o:inn,l:local(inn),t:0,r:true});
+   }else{f.state='boss';f.st=0;B.prey.push({o:f,l:[u,v,w],t:0,yaw:f.yaw-B.yaw})}
+   for(let i=0;i<3;i++)blood(f.x+rr(-.12,.12),f.y-.3,f.z+rr(-.1,.1),f,1);shreds(f.x,f.y-.2,f.z,2);burst('scale',f.x,f.y-.2,f.z,5,f.S.col,.8)}
+  const mx=B.x+F[0]*.9*S,my=B.y+F[1]*.9*S-.2;
+  burst('bubble',mx,my,B.z-.5*S,got?26:14,[.7,.9,1],1.6);
+  if(got){const m=fx.length;burst('blood',mx,my,B.z-.6*S,4+got*2,[.42,.012,.022],.9);for(let i=m;i<fx.length;i++){fx[i].size=rr(.10,.22);fx[i].x+=rr(-.5,.5);fx[i].z+=rr(-.4,.4)}}
+ }
+ /* what it has got rides along and slides down the gullet */
+ for(const p of B.prey){if(p.done)continue;p.t+=s;const o=p.o,k=smooth(p.t/1.1),u=lerp(p.l[0],-1.7,k),v=p.l[1]*(1-.75*k),w=lerp(p.l[2],-.42,k*.8);
+  o.x=B.x+(u*F[0]-v*F[1])*S;o.y=B.y+(u*F[1]+v*F[0])*S;o.z=B.z+w*S;o.phase=(o.phase||0)+s*20;if(!p.r){o.amp=.08*(1-k);o.jaw=.5;o.pitch+=s*1.2}
+  if(p.t>1.15){p.done=true;o.gone=true}}
+ if(B.jaw>.2&&rnd()<s*14)burst('bubble',B.x+F[0]*rr(-2,1)*S,B.y-.8,B.z-rr(.1,1.1)*S,1,[.7,.9,1],.6);
+ if(B.t>14.2){for(const p of B.prey)p.o.gone=true;boss=null;huntCalm=rr(25,40);nextLove=rr(8,16)}
+}
 function director(dt){
+ stepBoss(dt);if(boss||bossWish){ /* the tank holds its breath */
+  if(boss){for(const f of fish)if(HUNTING.includes(f.state)&&f.S.eats)endHunt(f,rr(6,12))}
+  huntCalm=Math.max(huntCalm,3);restock(dt);return}
  /* one hunt at a time, then a stretch of calm */
  const hunting=scene!==null||fish.some(f=>f.S.eats&&HUNTING.includes(f.state));
  restock(dt);
@@ -912,10 +1037,10 @@ function step(dt){
  T+=dt;stats.t=T;
  stepScene(dt);
  for(const s of [...scavs])stepScavenge(s,dt);
- stepRemains(dt);bleed(dt);
+ stepRemains(dt);bleed(dt);stepStrands(dt);digest(dt);
  for(let i=0;i<schools.length;i++){const s=schools[i];s.t-=dt;if(s.t<0){s.t=rr(13,26);let bx=0,bs=-1e9;for(let n=0;n<5;n++){const x=rr(-W.schoolX,W.schoolX),sc=freeRoom(x,null)+rnd()*.8;if(sc>bs){bs=sc;bx=x}}s.x=bx;s.y=rr(.3,1.9);s.z=rr(...W.schoolZ)}}
  stepPairs(dt);stepClutches(dt);
- for(const f of fish){if(f.gone||f.state==='scene')continue;if(f.state==='held')stepHeld(f,dt);else if(f.state==='dead')stepDead(f,dt);
+ for(const f of fish){if(f.gone||f.state==='scene'||f.state==='boss')continue;if(f.state==='held')stepHeld(f,dt);else if(f.state==='dead')stepDead(f,dt);
   else if(f.state==='court'){ /* courting fish glide to their places instead of leaping there */
    const x=f.x,y=f.y,z=f.z;think(f,dt);const e=Math.hypot(f.x-x,f.y-y,f.z-z),m=1.6*dt;if(e>m){const k=m/e;f.x=x+(f.x-x)*k;f.y=y+(f.y-y)*k;f.z=z+(f.z-z)*k}}
   else think(f,dt)}
@@ -924,7 +1049,9 @@ function step(dt){
 }
 function addFood(x,y,z){for(let i=0;i<10&&food.length<60;i++)food.push({x:x+rr(-.25,.25),y:y+rr(-.2,.2),z:z+rr(-.12,.12),life:rr(10,18),p:rr(0,6.3),col:[.9,.55,.2]})}
 populate();
-return{fish,clutches,pairs,scraps,food,fx,stats,SP,step,addFood,mouth,count,eggsOf,floorH,setAction,remains,scavs,get scene(){return scene},get action(){return A},get T(){return T}};
+return{fish,clutches,pairs,scraps,food,fx,stats,SP,step,addFood,mouth,count,eggsOf,floorH,setAction,remains,scavs,strands,ends,callBoss,BOSS,get boss(){return boss},get bossDue(){return bossWish>0},get scene(){return scene},
+ /* how a catch is getting on: 0 nothing left of it, 1 leftovers adrift, 2 somebody is eating */
+ meal(id){if(scene&&scene.meal===id||scavs.some(v=>v.r.meal===id))return 2;return remains.some(r=>r.meal===id&&!r.gone&&!r.leaving)?1:0},get action(){return A},get T(){return T}};
 }
 if(typeof module!=='undefined')module.exports=createEcosystem;
 
@@ -1051,6 +1178,7 @@ uniform vec4 uKind;   /* motion mode, puff x, puff z, index of the jaw part */
 uniform vec3 uHinge;  /* jaw hinge x,z and opening angle */
 uniform vec2 uPivot;  /* centre of rotation in the model */
 uniform vec2 uSpk;    /* index of the spike part, spike scale */
+uniform vec2 uGulp;    /* lump in the throat: where, how thick */
 uniform float uFat;   /* how broad the body is from flank to flank */
 out vec2 vUv; out vec3 vM; out vec3 vW; out vec3 vN; out float vKind;
 void main(){
@@ -1061,6 +1189,7 @@ void main(){
    mx=uHinge.x+d.x*c-d.y*s; mz=uHinge.y+d.x*s+d.y*c; n.xz=vec2(n.x*c-n.z*s,n.x*s+n.z*c); }
  float k=abs(aM.x-uSpk.x)<.5?uSpk.y:1.;
  mx=.52+(mx-.52)*uKind.y*k; mz*=uKind.z*k; my*=uKind.z*k*uFat; n.y/=uFat;
+ { float lump=uGulp.y*exp(-pow((vM.x-uGulp.x)/.115,2.)); my*=1.+lump*1.5; mz*=1.+lump*(mz<0.?1.25:.45); }
  float L=uRot.z, u=mx, tail=clamp(1.-u,0.,1.15);
  float lx=(mx-uPivot.x)*L, ly=(mz-uPivot.y)*L, lz=my*L;
  float amp=uSwim.y;
@@ -1111,6 +1240,7 @@ uniform vec4 uCut;  /* piece: from, to along the body, seed, mode (0 all, 1 back
 uniform vec2 uFlesh; /* kind of flesh, height where the back fin starts */
 in vec2 vUv; in vec3 vM; in vec3 vW; in vec3 vN; in float vKind; out vec4 o;
 /* the ragged tear: the same functions shape the cut faces in the page script */
+uniform vec2 uWound; /* tooth marks: where along the body, how deep */
 uniform vec4 uTear;  /* seed and slant of the tear at either end */
 uniform vec3 uSplit; /* lengthwise split: height, side kept (0 none), seed */
 float jag(vec2 q,float s,float k){return k*q.y+.013*sin(q.y*23.+q.x*9.+s)+.007*sin(q.y*52.-q.x*37.+s*2.3)+.003*sin(q.y*127.+q.x*83.+s*3.1);}
@@ -1210,6 +1340,13 @@ void main(){
   c*=1.-.20*(1.-ndv)*(1.-ndv);
   c+=vec3(.05,.22,.30)*pow(1.-ndv,3.)*(kind==1?.15:.55);
   spec=kind==0?pow(max(dot(N,normalize(vec3(-.2,-.75,.62))),0.),28.)*.16:0.;
+  if(uWound.y>0.){ /* a row of punctures along the bite, blood spreading under the scales */
+   float w=fbm(vM.xz*38.), dx=abs(vM.x-uWound.x+.018*sin(vM.z*31.)), red=uFlesh.x>.5?.35:1.;
+   float cell=fract(vM.z*24.+.5)-.5, hole=(1.-smoothstep(.10,.24,length(vec2(cell,(dx-.012)*24.))));
+   float spread=(1.-smoothstep(.01,.10,dx+.09*(w-.45)))*uWound.y;
+   c=mix(c,c*vec3(.60,.16,.16)+vec3(.085,.003,.006),spread*.75*red);
+   c=mix(c,vec3(.13,.008,.012),hole*uWound.y*.9*(kind==0?1.:.3)); g*=1.-.8*spread;
+  }
   if(piece){ /* frayed skin: a raw lip along the tear, blood soaking into the scales next to it, the glow dies away */
    float w=fbm(vM.xz*46.+uTear.x), red=uFlesh.x>.5?.35:1.;
    float soak=1.-smoothstep(.002,.030,edge+.030*(w-.45));
@@ -1292,6 +1429,8 @@ void main(){ vec2 p=gl_PointCoord*2.-1.; p.y=-p.y; float r=length(p);
  else if(kind==7){ /* light: sparks and flashes */
    if(r>1.)discard; float b=exp(-r*r*7.)+exp(-r*r*60.)*1.2+exp(-abs(p.x*p.y)*60.)*(1.-r)*.45;
    c=mix(vC,vec3(1.),exp(-r*r*40.))*b*al; o=vec4(c*(1.-r*r),0.); }
+ else if(kind==9){ /* a thread of tissue, bead by bead */
+   if(r>1.)discard; a=(1.-smoothstep(.55,1.,r))*al; c=vC*(.75+.55*p.y); o=vec4(c*a,a); }
  else { /* scraps */
    float an=atan(p.y,p.x)+ex; float lim=.5+.42*noise(vec2(an*2.6,ex*5.)); if(r>lim)discard;
    a=(1.-smoothstep(lim-.2,lim,r))*al; c=mix(vC*.55,vec3(.45,.08,.1),noise(p*4.+ex*3.))*(1.+.3*p.y); o=vec4(c*a,a); }
@@ -1316,6 +1455,138 @@ void main(){
  c+=(h2(vUv*uRes+fract(uT)).x-.5)/180.;
  o=vec4(c,1); }`;
 
+/* ---------- the boss: a gigantic shark, built here from curves, with six rows of teeth ---------- */
+const VS_BOSS=`#version 300 es
+${COMMON}
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aN; layout(location=2) in vec4 aM; /* kind, share of the jaw's swing, shade, along */
+uniform vec3 uPos; uniform vec4 uRot; /* yaw, roll, size, jaw angle */ uniform vec2 uSwim; /* phase, amplitude */ uniform vec2 uHin;
+out vec3 vM; out vec3 vW; out vec3 vN; out vec4 vK;
+void main(){
+ vec3 m=aPos,n=aN; vM=m; vK=aM;
+ float a=-uRot.w*aM.y, c=cos(a), s=sin(a); vec2 d=m.xz-uHin;
+ m.xz=uHin+vec2(d.x*c-d.y*s,d.x*s+d.y*c); n.xz=vec2(n.x*c-n.z*s,n.x*s+n.z*c);
+ /* the whole body swings, the tail most of all */
+ float back=clamp((8.3-m.x)/8.3,0.,1.3); float w=uSwim.y*sin(uSwim.x+back*3.6)*(.03+back*back); float dw=uSwim.y*(cos(uSwim.x+back*3.6)*3.6*(.03+back*back)+2.*back*sin(uSwim.x+back*3.6))/8.3;
+ m.y+=w; n.x+=dw*n.y;
+ vec3 q=vec3(m.x-8.3,m.y,m.z)*uRot.z;
+ float cr=cos(uRot.y), sr=sin(uRot.y); q.yz=vec2(q.y*cr-q.z*sr,q.y*sr+q.z*cr); n.yz=vec2(n.y*cr-n.z*sr,n.y*sr+n.z*cr);
+ float cy=cos(uRot.x), sy=sin(uRot.x);
+ vec3 W=uPos+vec3(cy*q.x-sy*q.y,sy*q.x+cy*q.y,q.z); vN=vec3(cy*n.x-sy*n.y,sy*n.x+cy*n.y,n.z);
+ float f=CAMD/(CAMD+W.y);
+ gl_Position=vec4(toScreen(vec2(.5+W.x*f/FW,(CAMZ+(W.z-CAMZ)*f)/FH))*2.-1.,clamp((W.y-1.5)/7.,-1.,1.),1); vW=W;
+}`;
+const FS_BOSS=`#version 300 es
+${COMMON}${LAYERS}
+uniform vec2 uRes; uniform float uGore; in vec3 vM; in vec3 vW; in vec3 vN; in vec4 vK; out vec4 o;
+float fb(vec2 p){return .5*noise(p)+.27*noise(p*2.3+3.1)+.15*noise(p*4.9+7.7)+.08*noise(p*10.3+1.7);}
+float slash(vec2 p,vec2 a,vec2 b,float w){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return 1.-smoothstep(w*.10,w*.8,length(p-a-d*t)+.03*(noise(p*9.)-.5));}
+void main(){
+ int kind=int(vK.x+.5); vec3 V=vec3(0.,-1.,0.),N=normalize(vN); if(dot(N,V)<0.&&kind>=2)N=-N;
+ vec2 q=vec2(vM.x,vM.z*1.3+abs(vM.y)*.6); vec3 c; float spec=.12,gl=24.,bump=0.;
+ if(kind<=1||kind==5){ /* hide: rough, slate above, sickly pale below, scarred */
+  float up=smoothstep(-.35,.25,vM.z+.35*(fb(q*1.7)-.5)); if(kind==5)up=.9;
+  vec3 top=mix(vec3(.060,.082,.098),vec3(.17,.20,.21),fb(q*2.6)), low=mix(vec3(.40,.40,.36),vec3(.60,.58,.50),fb(q*3.1+5.));
+  c=mix(low,top,up); float grain=noise(vec2(vM.x*60.,vM.z*46.+vM.y*30.)); c*=.80+.36*grain; bump=grain*.35+fb(q*9.);
+  c=mix(c,vec3(.20,.25,.16),smoothstep(.56,.74,fb(q*1.3+9.))*.45*up); /* algae */
+  c=mix(c,vec3(.44,.20,.17),smoothstep(.62,.76,fb(q*3.7+21.))*.35);  /* sores */
+  float sc=0.; vec2 p=vM.xz;
+  sc=max(sc,slash(p,vec2(8.5,.95),vec2(9.25,.35),.045)); sc=max(sc,slash(p,vec2(8.3,.85),vec2(9.05,.22),.035)); sc=max(sc,slash(p,vec2(7.4,.25),vec2(8.1,.75),.05));
+  sc=max(sc,slash(p,vec2(5.0,.1),vec2(6.1,.8),.06)); sc=max(sc,slash(p,vec2(4.7,.0),vec2(5.8,.66),.045)); sc=max(sc,slash(p,vec2(3.0,.6),vec2(3.9,.0),.05)); sc=max(sc,slash(p,vec2(7.7,-.75),vec2(8.7,-.55),.045));
+  c=mix(c,vec3(.36,.19,.18)*(.6+.8*fb(q*8.)),smoothstep(.25,.9,sc)*.75); bump-=sc*.9;
+  /* gill slits */
+  float gi=0.; for(int i=0;i<5;i++){float x=5.75+float(i)*.27+.10*sin(vM.z*2.2+1.); gi=max(gi,(1.-smoothstep(.015,.06,abs(vM.x-x)))*smoothstep(-.72,-.55,vM.z)*(1.-smoothstep(.30,.46,vM.z)));}
+  if(kind!=5)c=mix(c,vec3(.075,.012,.016),gi*.93);
+  /* blood and spittle around the mouth */
+  float lip=kind==5?0.:smoothstep(.0,1.,vK.z); c=mix(c,vec3(.26,.035,.035),lip*(.35+.65*smoothstep(.35,.65,fb(q*4.+2.)))*.85);
+ } else if(kind==2){ /* gums and gullet */
+  float n=fb(vec2(vM.x*2.6,vM.y*2.6+vM.z)); c=mix(vec3(.36,.045,.055),vec3(.68,.24,.22),n);
+  float vein=1.-smoothstep(.0,.05,abs(fb(vec2(vM.x,vM.y)*3.2+11.)-.5)); c=mix(c,vec3(.20,.01,.05),vein*.55);
+  float ridge=sin(vM.x*17.+2.*sin(vM.y*3.)); c*=.86+.16*ridge; bump=ridge*.35+n;
+  c*=mix(1.,.05,smoothstep(8.0,6.1,vM.x)); c*=vK.z; spec=.75; gl=44.;
+ } else if(kind==3){ /* teeth: old ivory, cracked, stained at the root, red with work */
+  float h=vK.w,n=fb(vec2(vM.x*9.+vM.y*7.,h*5.)); c=mix(vec3(.62,.47,.27),vec3(1.,.96,.84),smoothstep(.05,.65,h+.25*(n-.5)));
+  c=mix(c,vec3(.26,.10,.07),(1.-smoothstep(.0,.26,h))*.85); c*=.85+.25*noise(vec2(vM.x*50.,h*9.));
+  c=mix(c,vec3(.42,.015,.02),clamp(uGore,0.,1.)*smoothstep(.38,.62,fb(vec2(vM.y*4.+vM.x*3.,h*2.+vM.x*5.)))*.85); c*=vK.z; spec=.55; gl=60.;
+ } else { /* a dead black eye with a milky ring */
+  float r=vK.w; c=mix(vec3(.012,.012,.016),vec3(.34,.30,.20),smoothstep(.70,.80,r)*(1.-smoothstep(.84,.94,r))); c=mix(c,vec3(.10,.02,.02),smoothstep(.90,1.,r)); spec=1.4; gl=90.;
+ }
+ if(kind==5)spec=0.;
+ vec2 db=clamp(vec2(dFdx(bump),dFdy(bump)),-.3,.3); N=normalize(N-vec3(db.x,0.,db.y)*.9);
+ vec3 Ld=normalize(vec3(-.25,-.62,.75)); float ndv=abs(dot(N,V));
+ vec3 lit=c*((kind==3?.44:.33)+.86*max(dot(N,Ld),0.)+.24*max(N.z*.5+.5,0.)); lit+=vec3(.04,.17,.24)*pow(1.-ndv,3.)*(kind==2?.1:kind==5?.08:.7);
+ float k=caustic(vec2(vW.x+.30*vW.z,vW.y*1.25+vW.z*.45)*1.15); if(kind!=2)lit+=c*k*max(N.z,0.)*(kind==5?.35:.7);
+ lit+=spec*pow(max(dot(N,normalize(Ld+V)),0.),gl)*vec3(.85,.95,1.);
+ vec2 suv=toWorld(gl_FragCoord.xy/uRes); float f=1.-exp(-max(vW.y+.2,0.)*.17);
+ lit=lit*(1.-f*vec3(.90,.76,.70))+waterCol(suv)*f*.72;
+ float vis=1.; vec4 lc; float lz,lu;
+ layer(uC1,uD1,suv,0.,lc,lz,lu); vis*=1.-lc.a*smoothstep(-.07,.07,vW.y-1.2-lz);
+ layer(uC2,uD2,suv,.0052,lc,lz,lu); vis*=1.-lc.a*smoothstep(-.07,.07,vW.y-1.2-lz);
+ layer(uC3,uD3,suv,.0042,lc,lz,lu); vis*=1.-lc.a*smoothstep(-.07,.07,vW.y-1.2-lz);
+ if(vis<.004)discard; o=vec4(lit*vis,vis);
+}`;
+/* model: x from the tail (0) to the snout (10), y to the sides, z up; jaw hinge at x=HX */
+const HX=7.45,HZ=-.10;
+function bossMesh(){
+ const P=[],K=[],I=[],mixp=(T,x)=>{let i=0;while(i<T.length-2&&T[i+1][0]<x)i++;const a=T[i],b=T[i+1],u=Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0]))),v=u*u*(3-2*u);return a.slice(1).map((q,k)=>q+(b[k+1]-q)*v)},sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const quad=(f,nu,nv,kind)=>{const o=P.length;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const r=f(i/nu,j/nv);P.push([r[0],r[1],r[2]]);K.push([kind,r[3]||0,r[4]??1,r[5]||0])}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=o+i*(nv+1)+j;I.push(a,a+nv+1,a+nv+2,a,a+nv+2,a+1)}};
+ /* x, half width, back, line of the flank, belly */
+ const BODY=[[0,.05,.10,.0,-.10],[.7,.13,.17,.0,-.16],[2,.42,.50,.0,-.46],[3.6,.86,.92,.0,-.86],[5.2,1.12,1.18,-.02,-1.10],[6.6,1.17,1.20,-.06,-1.08],[7.45,1.13,1.13,-.10,-.92],[8.3,1.04,.98,-.10,-.74],[9.1,.82,.70,-.08,-.60],[9.65,.52,.40,-.04,-.50],[9.88,.30,.20,-.03,-.46],[10.0,.02,-.02,-.05,-.45]];
+ const XU=9.45,XL=9.22,WU=1.06,WL=1.0;
+ const arch=(x,xf,w)=>x<=HX?w:x>=xf?0:w*Math.pow(Math.max(0,1-Math.pow((x-HX)/(xf-HX),2.3)),1/2.0);
+ const under=x=>HZ+.02*Math.sin((x-HX)*2.5);
+ /* stations lie close together where the jaws curve round to the front */
+ const along=(u,xf,end)=>{const a=.36,b=end?.86:1;if(u<a)return HX*u/a;if(u<b)return HX+(xf-HX)*Math.sin((u-a)/(b-a)*Math.PI/2);return xf+(end-xf)*(1-Math.cos((u-b)/(1-b)*Math.PI/2))*0+(end-xf)*Math.sin((u-b)/(1-b)*Math.PI/2)*1};
+ const UP=-.30,lift=x=>UP*sm(HX-.9,HX+.35,x);
+ /* hide above the mouth */
+ quad((u,v)=>{const x=along(u,XU,10),[hw,zt,zm]=mixp(BODY,x),a=(v*2-1),s=Math.sign(a)||1,q=1-Math.abs(a);let y,z;
+  const k=sm(HX-.1,HX+.25,x),ye=x<HX?hw:Math.min(hw,arch(x,XU,WU)),zu=zm+(under(x)-zm)*k;
+  if(q<.34&&x>HX){const t=q/.34*Math.PI/2;y=ye+(hw-ye)*Math.sin(t);z=zm+.12*k-(zm+.12*k-zu)*Math.cos(t)}
+  else{const t0=x>HX?.34:0,t=(q-t0)/(1-t0)*Math.PI/2;y=hw*Math.pow(Math.cos(t),.86);z=zm+.12*k*(x>HX?1:0)+(zt-zm-.12*k)*Math.pow(Math.sin(t),.92)}
+  /* brow and nostril hollow */
+  z+=.07*Math.exp(-Math.pow((x-8.55)/.32,2)-Math.pow((q-.62)/.10,2));y*=1-.06*Math.exp(-Math.pow((x-9.35)/.12,2)-Math.pow((q-.45)/.08,2));
+  const lip=(x>HX-.2?Math.max(0,1-q/.16):0)*(1-sm(XU-.25,XU-.02,x));return[x,s*y,z,lift(x)*(x<HX?sm(0,.4,q):1),lip*.9]},150,56,0);
+ /* hide below: throat and lower jaw */
+ quad((u,v)=>{const x=along(u,XL,0),[hw,zt,zm,zb]=mixp(BODY,x),a=v*2-1,s=Math.sign(a)||1,q=1-Math.abs(a),k=sm(HX-.05,HX+.25,x),ye=x<HX?hw:arch(x,XL,WL),t=q*Math.PI/2;
+  const e=zm+(HZ-.02-zm)*k,front=sm(XL-.55,XL,x),b=zb+(e-.13-zb)*front;
+  const bulge=1+.10*k*(1-front)*Math.sin(t*2);return[x,s*ye*Math.cos(t)*bulge+s*.0,e+(b-e)*Math.pow(Math.sin(t),.8),x<HX?sm(HX-2.4,HX+.45,x)*sm(0,.5,q):1-(1-sm(HX-2.4,HX+.45,x))*sm(0,.6,q),x>HX-.2?Math.max(0,1-q/.22)*.9:0]},130,40,1);
+ /* palate and floor of the mouth, running back into the gullet */
+ const inner=(xf,w,up)=>(u,v)=>{const x=u<.35?6.0+(HX-6.0)*u/.35:HX+(xf-HX)*Math.sin((u-.35)/.65*Math.PI/2),a=v*2-1,hw=x<HX?w*(.42+.58*sm(6.0,HX,x)):arch(x,xf,w),d=1-a*a,front=1-sm(xf-.5,xf,x);
+  const rim=.10*Math.exp(-Math.pow((Math.abs(a)-.80)/.10,2))*front,z=HZ+up*(.02+(x<HX?.34:.40*front+.03)*Math.pow(d,.7)-rim*1.2);
+  return[x,a*hw*.99,z,up>0?lift(x)*(x<HX?sm(HX-.9,HX,x):1):(x<HX?0:1),.55+.45*Math.pow(Math.abs(a),2.)]};
+ quad(inner(XU,WU,1),64,34,2);quad(inner(XL,WL,-1),64,34,2);
+ /* skin of the cheeks, stretched between the jaws */
+ for(const s of[-1,1])quad((u,v)=>{const x=HX+u*.80,yu=arch(x,XU,WU),yl=arch(x,XL,WL),m=4*v*(1-v);return[x-.55*m*u,s*(yu+(yl-yu)*v)*(1-.05*m),HZ,UP*(1-v)+v,.75]},10,12,2);
+ /* the dark back of the gullet */
+ quad((u,v)=>{const t=v*Math.PI*2;const w=Math.sin(t);return[7.0-1.0*(1-u*u),Math.cos(t)*u*.98,HZ+.03+w*u*(w>0?.90:.50),0,.30]},10,28,2);
+ /* tongue */
+ quad((u,v)=>{const x=6.6+u*1.95,t=v*Math.PI*2,r=.46*Math.pow(Math.max(0,1-Math.pow(u,3)),.5)*(.7+.3*u);return[x,Math.cos(t)*r,HZ-.20+Math.sin(t)*r*.30+.05*u,.95,.9]},16,16,2);
+ /* teeth: six rows in either jaw, the inner ones folded back and waiting */
+ let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ const tooth=(x,y,z,out,tan,dir,h,w,lean,j,shade)=>{const o=P.length,L=6;
+  for(let l=0;l<=L;l++){const t=l/L,wd=w*(1-Math.pow(t,1.25))*(1+(l&1&&l<L?.10:0))+.002,th=w*.5*(1-t)+.002,cv=lean*t+.22*t*t;
+   for(const[a,b]of[[-1,0],[-.4,1],[.4,1],[1,0],[.4,-.55],[-.4,-.55]])P.push([x+tan[0]*a*wd-out[0]*(cv*h-b*th),y+tan[1]*a*wd-out[1]*(cv*h-b*th),z+dir*h*t]),K.push([3,j,shade*(.55+.45*t),t])}
+  for(let l=0;l<L;l++)for(let k=0;k<6;k++){const a=o+l*6+k,b=o+l*6+(k+1)%6;I.push(a,b,b+6,a,b+6,a+6)}};
+ for(const[xf,w,dir,j]of[[XU,WU,-1,UP],[XL,WL,1,1]])for(let row=0;row<6;row++){const n=(dir<0?27:25)-row,sc=1-row*.075;
+  for(let i=0;i<n;i++){if(row<2&&R()<.05)continue;const g=((i+.5+(row&1)*.5)/n*2-1)*.93+(R()-.5)*.02,an=g*Math.PI/2;
+   const ex=x=>Math.sign(x)*Math.pow(Math.abs(x),2/2.15),X=HX+(xf-HX)*ex(Math.cos(an))*sc,Y=w*ex(Math.sin(an))*sc*.985;let ox=Math.cos(an)/(xf-HX),oy=Math.sin(an)/w;const ol=Math.hypot(ox,oy);ox/=ol;oy/=ol;
+   const big=.40+.60*Math.pow(Math.cos(an),.6),h=(dir<0?.47:.46)*big*(1-row*.09)*(.68+.62*R())*(R()<.05?.5:1);
+   tooth(X,Y,HZ-dir*(.015+row*.018),[ox,oy],[-oy,ox],dir,h,big*(dir<0?.098:.088)*(1-row*.06),.02+row*.20+(R()-.5)*.14,j,1-row*.10)}}
+ /* swollen gums around the roots, outside and between the rows */
+ for(const[xf,w,dir,j]of[[XU,WU,-1,UP],[XL,WL,1,1]])quad((u,v)=>{const an=(u*2-1)*Math.PI/2*.97,ex=x=>Math.sign(x)*Math.pow(Math.abs(x),2/2.15),t=v*Math.PI,k=1.012-.40*v,knob=.018*Math.sin(u*150)*Math.sin(t)+.02*Math.sin(v*40);return[HX+(xf-HX)*ex(Math.cos(an))*k,w*ex(Math.sin(an))*k,HZ+dir*(-.05+.13*Math.pow(Math.sin(Math.min(t*1.5,Math.PI/2)),1)*(1-.75*v)+knob),j,1.05]},150,22,2);
+ /* eyes */
+ for(const s of[-1,1])quad((u,v)=>{const t=v*Math.PI*2,r=u*.135,[hw]=mixp(BODY,8.62);return[8.62+Math.cos(t)*r,s*(hw*.90+.11*Math.sqrt(Math.max(0,1-u*u))),.40+Math.sin(t)*r,lift(8.62),1,u]},8,20,4);
+ /* fins: [root from, root to, tip, direction] */
+ const fin=(a,b,tip,t,base)=>{for(const f of[-1,1])quad((u,v)=>{const e=Math.pow(u,.85),x0=a[0]+(b[0]-a[0])*v,z0=a[2]+(b[2]-a[2])*v,y0=a[1]+(b[1]-a[1])*v,w=tip[3]*(1-u*.75);
+   const x=x0+(tip[0]+(v-.5)*w-x0)*e-.35*Math.sin(u*Math.PI)*(1-v)*.4,th=f*t*Math.sin(Math.PI*Math.min(1,v*1.02))*(1-u*.9);return base?[x,y0+(tip[1]-y0)*e,z0+(tip[2]-z0)*e+th]:[x,y0+(tip[1]-y0)*e+th,z0+(tip[2]-z0)*e]},16,12,5)};
+ fin([4.0,0,.85],[5.7,0,1.12],[3.75,0,2.25,.5],.13);fin([1.3,0,.22],[1.9,0,.40],[1.15,0,.72,.18],.05);fin([1.4,0,-.25],[1.9,0,-.38],[1.15,0,-.66,.16],.05);
+ fin([-.05,0,.0],[.75,0,.14],[-1.35,0,1.95,.30],.08);fin([-.05,0,-.05],[.7,0,-.12],[-.85,0,-1.25,.26],.07);
+ for(const s of[-1,1])fin([4.7,s*.9,-.62],[5.9,s*1.0,-.62],[4.0,s*2.7,-1.35,.5],.11,1);
+ const N=P.map(()=>[0,0,0]);for(let i=0;i<I.length;i+=3){const[a,b,c]=[I[i],I[i+1],I[i+2]],u=[0,1,2].map(k=>P[b][k]-P[a][k]),w=[0,1,2].map(k=>P[c][k]-P[a][k]),f=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const q of[a,b,c])for(let k=0;k<3;k++)N[q][k]+=f[k]}
+ /* the hide faces outwards */
+ P.forEach((p,i)=>{if(K[i][0]<2&&N[i][1]*p[1]+N[i][2]*(p[2]+.05)<0)N[i]=N[i].map(v=>-v)});
+ const D=new Float32Array(P.length*10);P.forEach((p,i)=>{const l=Math.hypot(...N[i])||1;D.set([...p,N[i][0]/l,N[i][1]/l,N[i][2]/l,...K[i]],i*10)});
+ return{D,I:new Uint32Array(I)}}
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Bild defekt'));i.src=src})}
 function tex(unit,img,{premul=false,mip=false}={}){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
@@ -1347,11 +1618,12 @@ function particles(dt,t){
 const PACE=.72;let tempo=Math.max(.3,Math.min(1.6,(+params.get('tempo')||100)/100));
 function advance(dt,t){E.step(dt*PACE*tempo);particles(dt*.8,t)}
 /* collect everything that is a point sprite: [x,y,z,size, kind,alpha,extra,0, r,g,b] */
-function points(){
+function points(ambient=true,tank=true){
  const L=[],P=(x,y,z,s,k,a,e,c)=>L.push([x,y,z,s,k,a,e,0,c[0],c[1],c[2]]);
  const white=[1,1,1];
- for(const m of motes)P(m.x,m.y,m.z,m.s,0,m.a,m.p,m.c);
- for(const b of bubbles)P(b.x,b.y,b.z,b.s*(1+.1*Math.sin(b.age*19+b.p))*1.25,1,.8,0,white);
+ if(ambient)for(const m of motes)P(m.x,m.y,m.z,m.s,0,m.a,m.p,m.c);
+ if(ambient)for(const b of bubbles)P(b.x,b.y,b.z,b.s*(1+.1*Math.sin(b.age*19+b.p))*1.25,1,.8,0,white);
+ if(!tank)return L;
  for(const c of E.clutches){const col=E.SP[c.k].col,dev=1-Math.max(0,c.t)/c.total,r=c.eggs.length?c.eggs[0].r:.03;
   const grow=Math.min(1,c.age/1.2);
   P(c.x,c.y+.06,c.z+r*.4,r*14,4,grow,c.x*7,col);
@@ -1370,6 +1642,9 @@ function points(){
   else if(e.type==='sand')P(e.x,e.y,e.z,e.size*(.9+q),6,.34*(1-q),e.p/6.3,c);
   else if(e.type==='spark')P(e.x,e.y-.1,e.z,e.size*4.2,7,(1-q)*Math.min(1,e.t*8),0,c);
   else if(e.type==='flash')P(e.x,e.y-.04,e.z,e.size*(2.4+5*q),7,.38*(1-q)*(1-q),0,c)}
+ for(const s of E.strands){const e=s.cut?s.last||(s.last=E.ends(s)):E.ends(s),N=Math.min(30,8+Math.ceil(Math.hypot(e[3]-e[0],e[5]-e[2])*70)),h=s.cut?.5*(1-s.cut):1;
+  for(let i=0;i<=N;i++){const u=i/N;if(s.cut&&Math.min(u,1-u)>h)continue;const b=Math.sin(u*Math.PI);
+   P(e[0]+(e[3]-e[0])*u,e[1]+(e[4]-e[1])*u,e[2]+(e[5]-e[2])*u-b*.02+b*.010*Math.sin(E.T*7+s.seed+u*5)-(s.cut?s.cut*.05*b:0),s.w*(1.9-.9*b),9,.95,0,[.62,.16,.15])}}
  for(const s of E.scraps)P(s.x,s.y,s.z,s.size*2.1,8,1,s.rot,s.col);
  for(const p of E.food)P(p.x,p.y,p.z,.045,2,Math.min(1,p.life),0,white);
  return L;
@@ -1498,7 +1773,7 @@ async function main(){
   const turn=piece?0:Math.max(-.45,Math.min(.45,(o.turnv||0)));
   gl.uniform3f(U.uPos,o.x,o.y,o.z);
   gl.uniform4f(U.uRot,piece?o.yaw:showYaw(o.yaw),o.pitch||0,o.len*(o.scale??1),(o.roll||0)+turn);
-  gl.uniform4f(U.uSwim,o.phase||0,piece?0:o.amp||0,piece?0:o.bend||0,0);
+  gl.uniform4f(U.uSwim,o.phase||0,(piece?o.wag:o.amp)||0,piece?0:o.bend||0,0);
   let sx=1,sz=1,spk=1;
   if(o.k==='puffer'&&!piece){const p=o.puff||0;sx=1+.10*p;sz=1+.30*p;spk=.80+.27*p}
   gl.uniform4f(U.uKind,piece?0:look.mode,sx,sz,m.jaw);gl.uniform2f(U.uSpk,m.spk<0?99:m.spk,spk);
@@ -1508,7 +1783,7 @@ async function main(){
   gl.uniform3fv(U.uTint,S.col);gl.uniform3f(U.uFade,alpha,o.state==='dead'?.6:0,0);
   gl.uniform4f(U.uCut,piece?(o.x0<=0?-9:o.x0):0,piece?(o.x1>=1?9:o.x1):0,piece?o.seed:0,piece?o.mode:0);
   if(piece){gl.uniform4f(U.uTear,o.s0,o.s1,o.k0,o.k1);gl.uniform3f(U.uSplit,o.zs,o.side,o.sz)}
-  gl.uniform2f(U.uFlesh,look.flesh,look.fin);gl.uniform1f(U.uFat,look.fat);
+  gl.uniform2f(U.uFlesh,look.flesh,look.fin);gl.uniform1f(U.uFat,look.fat);gl.uniform2f(U.uGulp,o.gx||0,piece?0:o.ga||0);gl.uniform2f(U.uWound,o.wx||0,o.wa||0);
   gl.bindVertexArray(m.vao);
   if(!(piece&&o.mode===1)){gl.depthMask(true);{const[s0,c0]=piece?m.solid(x0,x1):[0,m.opaque];gl.drawElements(gl.TRIANGLES,c0,gl.UNSIGNED_INT,s0*4)}
    if(piece){/* the torn faces */
@@ -1519,9 +1794,79 @@ async function main(){
   gl.depthMask(false);{const[s0,c0]=piece?m.fins(x0,x1):[m.opaque,m.ni-m.opaque];gl.drawElements(gl.TRIANGLES,c0,gl.UNSIGNED_INT,s0*4)}gl.depthMask(true);
  }
  /* a group shares one depth buffer, so a morsel really sits between the jaws */
- function drawGroup(list){gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);for(const o of list)drawBody(o);gl.disable(gl.DEPTH_TEST)}
+ function drawGroup(list,B){gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);if(B)drawBoss(B);for(const o of list)drawBody(o);gl.disable(gl.DEPTH_TEST)}
+const pBoss=prog(VS_BOSS,FS_BOSS),BU=pBoss.u;gl.useProgram(pBoss.p);gl.uniform4f(BU.uView,.5,.5,1,0);
+ for(const[n,i]of Object.entries({uC1:1,uD1:2,uC2:3,uD2:4,uC3:5,uD3:6,uCaus:10}))if(BU[n])gl.uniform1i(BU[n],i);
+ let bossVao=null,bossN=0;
+ function drawBoss(B){
+  if(!bossVao){const m=bossMesh();bossN=m.I.length;bossVao=gl.createVertexArray();gl.bindVertexArray(bossVao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,m.D,gl.STATIC_DRAW);
+   [[0,3,0],[1,3,12],[2,4,24]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,40,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.I,gl.STATIC_DRAW)}
+  gl.useProgram(pBoss.p);gl.uniform1f(BU.uT,T);if(BU.uNight)gl.uniform1f(BU.uNight,night);gl.uniform2f(BU.uRes,W,H);gl.uniform1f(BU.uGore,(B.gore??B.eaten??0)/9);
+  gl.uniform3f(BU.uPos,B.x,B.y,B.z);gl.uniform4f(BU.uRot,B.yaw,B.roll,B.size,B.jaw);gl.uniform2f(BU.uSwim,B.phase,.62);gl.uniform2f(BU.uHin,HX,HZ);
+  gl.bindVertexArray(bossVao);gl.drawElements(gl.TRIANGLES,bossN,gl.UNSIGNED_INT,0);gl.useProgram(pFish.p)}
+/* everything alive or torn, in the groups that share a depth buffer */
+ function groups(){
+  const sc=E.scene,busy=new Set(sc?[sc.p,sc.q]:[]),items=[];
+  /* what is between the jaws is drawn together with the hunter */
+  for(const v of E.scavs)if(v.r.inMouth&&!v.r.gone){busy.add(v.p);busy.add(v.r);items.push({y:v.p.y,list:[v.r,v.p]})}
+  if(sc){if(sc.main)busy.add(sc.main);items.push({y:sc.p.y,list:[sc.main||sc.q,sc.p]})}
+  for(const f of E.fish)if(!f.gone&&!busy.has(f))items.push({y:f.y,list:[f]});
+  for(const r of E.remains)if(!r.gone&&!busy.has(r))items.push({y:r.y,list:[r]});
+  if(E.boss){const all=items.sort((a,b)=>b.y-a.y).flatMap(i=>i.list);return[{y:Math.max(-.9,Math.min(1,E.boss.y)),list:all,boss:E.boss}]}
+  return items}
+ /* ---------- replay: the last three catches, from the lunge until nothing is left of the prey ---------- */
+ const NUM=['x','y','z','yaw','pitch','roll','len','scale','growth','alpha','phase','amp','bend','turnv','puff','jaw','flash','love','gx','ga','wx','wa','wag'],PIECE=['x0','x1','pivot','mode','seed','s0','s1','k0','k1','zs','side','sz'],
+  KIND=Object.keys(E.SP),NF=NUM.length+4,NP=NF+PIECE.length,DEF={scale:1,alpha:1};
+ const NAMES={prism:'Prismenschwärmer',shrimp:'Glutgarnele',puffer:'Stachelkugel',squid:'Tintengeist',blade:'Klingenjäger',maw:'Laternenschlund',horror:'Albtraumfisch'};
+ const MAXLEN=75;
+ let clips=[],takes=[],clock=0,shot=-1,lastMeal=0;
+ function pack(){
+  const G=groups(),b=[];
+  G.forEach((it,g)=>{for(const o of it.list){const piece=o.x1!==undefined;b.push(piece?1:0,KIND.indexOf(o.k),g,o.state==='dead'?1:0);for(const f of NUM)b.push(o[f]??DEF[f]??0);if(piece)for(const f of PIECE)b.push(o[f]||0)}});
+  const p=points(false),q=new Float32Array(p.length*11);p.forEach((v,i)=>q.set(v,i*11));
+  const B=E.boss;return{T,boss:B?{x:B.x,y:B.y,z:B.z,yaw:B.yaw,roll:B.roll,size:B.size,jaw:B.jaw,phase:B.phase,d:B.d,t:B.t,gore:B.eaten}:null,y:G.map(g=>g.y),b:new Float32Array(b),p:q}}
+ function unpack(f){
+  const items=f.y.map(y=>({y,list:[]})),b=f.b;
+  for(let i=0;i<b.length;){const o={k:KIND[b[i+1]],state:b[i+3]?'dead':''};NUM.forEach((n,j)=>o[n]=b[i+4+j]);if(b[i])PIECE.forEach((n,j)=>o[n]=b[i+NF+j]);items[b[i+2]].list.push(o);i+=b[i]?NP:NF}
+  if(f.boss)items[0].boss=f.boss;
+  for(let i=0;i<f.p.length;i+=11)items.push({y:f.p[i+1],p:f.p.subarray(i,i+11)});
+  return items}
+ /* called after every step of the live tank */
+ function record(dt){
+  clock+=dt;
+  const sc=E.scene;if(sc&&sc.meal!==lastMeal){lastMeal=sc.meal;takes.push({meal:sc.meal,p:sc.p.k,q:sc.q.k,frames:[],len:0,since:0,tail:0})}
+  if(E.boss&&!takes.some(t=>t.p==='boss'))takes.push({meal:-1,p:'boss',q:'',frames:[],len:0,since:0,tail:0});
+  if(!takes.length||clock-shot<.030)return;
+  const gap=shot<0?1/30:Math.min(.07,clock-shot);shot=clock;const f=pack();
+  for(const t of [...takes]){const m=t.p==='boss'?(E.boss?2:0):E.meal(t.meal);
+   /* while the leftovers merely drift, the replay runs four times as fast */
+   t.since=m===1?t.since+gap:0;const d=gap/(t.since>.8?4:1);
+   t.frames.push(f);t.len+=d;(t.at||(t.at=[])).push(t.len);
+   if(m===0)t.tail+=gap;
+   if(t.tail>.7||t.len>MAXLEN){takes.splice(takes.indexOf(t),1);clips.unshift(t);if(clips.length>3)clips.pop();if(!play)cursor=0;badge()}}
+ }
+ /* one click, one replay: the latest first, then the ones before it */
+ let play=null,cursor=0,replayOn=true;
+ const box=document.getElementById('replay'),btn=box.querySelector('button'),rtext=document.getElementById('rtext'),arc=document.getElementById('rprog'),dots=[...document.getElementById('rdots').children],cutto=document.getElementById('cutto');
+ function badge(){
+  box.classList.toggle('on',replayOn&&clips.length>0);box.classList.toggle('play',!!play);
+  dots.forEach((d,i)=>{d.style.opacity=i<clips.length?1:.22;d.setAttribute('fill',play&&play.i===i?'#59f0df':'#fff')});
+  arc.setAttribute('stroke-dasharray',(play?Math.min(100,play.t/play.clip.len*100):100).toFixed(1)+' 200');
+  if(play){rtext.firstChild.textContent='REPLAY '+(play.i+1)+'/'+clips.length;rtext.lastChild.textContent=play.clip.p==='boss'?'Boss Level ▸ alle':NAMES[play.clip.p]+' ▸ '+NAMES[play.clip.q]}}
+ function blink(){cutto.classList.add('now');void cutto.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>cutto.classList.remove('now')))}
+ function startReplay(){if(!clips.length)return;if(cursor>=clips.length)cursor=0;play={clip:clips[cursor],i:cursor,t:0,n:0};cursor++;blink();badge()}
+ function stopReplay(){if(!play)return;play=null;blink();badge()}
+ function stepReplay(dt){play.t+=dt;const at=play.clip.at;while(play.n<at.length-1&&at[play.n]<play.t)play.n++;if(play.t>=play.clip.len){stopReplay();return}badge()}
+ /* the taskbar covers the lower edge of a wallpaper */
+ function dock(){const bar=Math.max(0,screen.height-screen.availHeight);box.style.bottom=(innerHeight>=screen.availHeight-2?Math.max(48,bar)+22:22)+'px'}
+ dock();addEventListener('resize',dock);
+ btn.addEventListener('pointerdown',e=>{e.stopPropagation();startReplay()});
+ btn.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)startReplay()});
  function draw(){
-  night+=(nightGoal-night)*.04;
+  const tape=play?play.clip.frames[play.n]:null,live=T;if(tape)T=tape.T;night+=(nightGoal-night)*.04;const shine=night;night=Math.max(night,tape?(tape.boss&&tape.boss.t<9.5?.5:0):gloom);
+  paint(tape?unpack(tape).concat(points(true,false).map(p=>({y:p[1],p}))):groups().concat(points().map(p=>({y:p[1],p}))));
+  T=live;night=shine}
+ function paint(items){
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,cfb);gl.viewport(0,0,768,768);gl.disable(gl.BLEND);gl.useProgram(pCaus.p);gl.uniform1f(pCaus.u.uT,T);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,ct);
@@ -1531,44 +1876,50 @@ async function main(){
   gl.useProgram(pScene.p);gl.uniform1f(pScene.u.uT,T);gl.uniform1f(pScene.u.uNight,night);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   /* everything back to front: fish, pieces and particles interleaved */
-  const sc=E.scene,busy=new Set(sc?[sc.p,sc.q]:[]),items=[];
-  /* what is between the jaws is drawn together with the hunter */
-  for(const v of E.scavs)if(v.r.inMouth&&!v.r.gone){busy.add(v.p);busy.add(v.r);items.push({y:v.p.y,list:[v.r,v.p]})}
-  if(sc){if(sc.main)busy.add(sc.main);items.push({y:sc.p.y,list:[sc.main||sc.q,sc.p]})}
-  for(const f of E.fish)if(!f.gone&&!busy.has(f))items.push({y:f.y,list:[f]});
-  for(const r of E.remains)if(!r.gone&&!busy.has(r))items.push({y:r.y,list:[r]});
-  for(const p of points())items.push({y:p[1],p});
   items.sort((a,b)=>b.y-a.y);
   const data=[],runs=[];let n=0;
-  for(const it of items){if(it.p){data.push(...it.p);const r=runs[runs.length-1];if(r&&r.list===undefined)r.n++;else runs.push({s:n,n:1});n++}else runs.push({list:it.list})}
+  for(const it of items){if(it.p){data.push(...it.p);const r=runs[runs.length-1];if(r&&r.list===undefined)r.n++;else runs.push({s:n,n:1});n++}else runs.push({list:it.list,boss:it.boss})}
   gl.useProgram(pPt.p);gl.uniform1f(pPt.u.uT,T);gl.uniform2f(pPt.u.uRes,W,H);gl.uniform1f(pPt.u.uScale,W/FW);
   gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
   gl.useProgram(pFish.p);gl.uniform1f(U.uT,T);gl.uniform1f(U.uNight,night);gl.uniform2f(U.uRes,W,H);
   let cur=pFish;
   for(const r of runs){
-   if(r.list){if(cur!==pFish){gl.useProgram(pFish.p);cur=pFish}drawGroup(r.list)}
+   if(r.list){if(cur!==pFish){gl.useProgram(pFish.p);cur=pFish}drawGroup(r.list,r.boss)}
    else{if(cur!==pPt){gl.useProgram(pPt.p);cur=pPt}gl.bindVertexArray(vaoP);gl.drawArrays(gl.POINTS,r.s,r.n)}}
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,rt);gl.generateMipmap(gl.TEXTURE_2D);
   gl.useProgram(pPost.p);gl.uniform1f(pPost.u.uT,T);gl.uniform1f(pPost.u.uNight,night);gl.uniform2f(pPost.u.uRes,W,H);gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3);
  }
  let last=performance.now(),paused=false;
- function loop(now){requestAnimationFrame(loop);const el=(now-last)/1000;if(paused){last=now;return}if(el<1/FPS-.004)return;last=now;const dt=Math.min(el,.07);T=(T+dt*.8)%36000;advance(dt,T);draw()}
+ function loop(now){requestAnimationFrame(loop);const el=(now-last)/1000;if(paused){last=now;return}if(el<1/FPS-.004)return;last=now;const dt=Math.min(el,.07);tick(dt);draw()}
+ /* during a replay the tank itself waits */
+ function tick(dt){T=(T+dt*.8)%36000;if(play){particles(dt*.8,T);stepReplay(dt)}else{advance(dt,T);record(dt);
+  if(bossOn&&!E.boss){bossClock-=dt;if(bossClock<=0){bossClock=BOSS_EVERY;summon()}}
+  if(omen>0){omen-=dt;if(omen<=0)E.callBoss()}}
+  const near=!play&&(omen>0||E.bossDue||(E.boss&&E.boss.t<9.5));gloom+=((near?.55:0)-gloom)*Math.min(1,dt*1.3)}
+ /* once an hour; the light fades for a moment before it arrives */
+ const BOSS_EVERY=Math.max(20,(+params.get('boss')||3600));let bossOn=true,bossClock=BOSS_EVERY,omen=0,gloom=0;
+ function summon(){if(!E.boss&&!E.bossDue&&omen<=0)omen=3}
  draw();msg.remove();if(!params.has('still'))requestAnimationFrame(loop);
  window.livelyWallpaperPlaybackChanged=s=>{try{paused=!!(typeof s==='string'?JSON.parse(s):s).IsPaused}catch(e){}};
- addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#info'))return;const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=1-(e.clientY-r.top)/r.height,y=rr(0,.9),s=(CAMD+y)/CAMD;
+ addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#info'))return;if(play){stopReplay();return}const r=canvas.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=1-(e.clientY-r.top)/r.height,y=rr(0,.9),s=(CAMD+y)/CAMD;
   E.addFood((u-.5)*FW*s,y,clamp(CAMZ+(v*FH-CAMZ)*s,.9,TALL?4.3:3.2))});
  const info=document.getElementById('info');
  addEventListener('keydown',e=>{const k=e.key.toLowerCase();
   if(k==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})}
+  if(k==='r'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)startReplay();
+  if(k==='escape')stopReplay();
+  if(k==='b'&&!e.repeat){stopReplay();summon()}
   if(k==='n')nightGoal=1-nightGoal;
   if(k==='i')info.style.display=info.style.display==='block'?'none':'block'});
- window.__apply=(name,val)=>{const on=!!val&&val!=='false';if(name==='tempo')tempo=Math.max(.3,Math.min(1.6,(+val||100)/100));if(name==='action')E.setAction((+val||0)/100);if(name==='night')nightGoal=val?1:0;if(name==='credits')info.style.display=val?'block':'none'};
+ const born=performance.now();
+ window.__apply=(name,val)=>{const on=!!val&&val!=='false';if(name==='tempo')tempo=Math.max(.3,Math.min(1.6,(+val||100)/100));if(name==='action')E.setAction((+val||0)/100);if(name==='boss')bossOn=on;if(name==='bossnow'&&performance.now()>born+5000){stopReplay();summon()}if(name==='replay'){replayOn=on;if(!on)stopReplay();badge()}if(name==='night')nightGoal=val?1:0;if(name==='credits')info.style.display=val?'block':'none'};
  for(const[n,v]of Object.entries(lively))window.__apply(n,v);
  const hint=document.getElementById('hint');setTimeout(()=>hint.style.opacity=0,7000);
  window.__ready=true;window.__E=E;
  window.__sim=(sec)=>{for(let i=0;i<Math.round(sec*30);i++){T+=1/30;advance(1/30,T)}draw()};
- window.__draw=draw;
+ window.__draw=draw;window.__tick=n=>{for(let i=0;i<n;i++)tick(1/30)};
+ window.__replay=()=>({clips:clips.map(c=>[c.p,c.q,+c.len.toFixed(1),c.frames.length,c.frames.reduce((a,f)=>a+f.b.length+f.p.length,0)*4/1e6]),takes:takes.length,play:play&&[play.i,+play.t.toFixed(2),play.n],cursor});
  window.__step=(n)=>{for(let i=0;i<n;i++){T+=1/30;advance(1/30,T)}};
 }
 main().catch(e=>{msg.textContent='Fehler beim Start: '+e.message;console.error(e)});
