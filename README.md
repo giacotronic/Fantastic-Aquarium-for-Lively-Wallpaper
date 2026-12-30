@@ -11,9 +11,9 @@
 
 ## Monster Aquarium
 
-![Monster Aquarium, animated fantasy deep-sea wallpaper on a 32:9 ultrawide screen: a spiny nightmare fish, an anglerfish with a glowing lure, crystals and a giant skeleton (animated preview)](docs/monster-preview.gif)
+![Monster Aquarium, animated fantasy deep-sea wallpaper on a 32:9 ultrawide screen: a spiny nightmare fish, an anglerfish with a glowing lure, crystals and a giant skeleton; a predator seizes its prey, then the giant boss shark sweeps across the tank (animated preview)](docs/monster-preview.gif)
 
-![Monster Aquarium, animated deep-sea wallpaper for 16:9 screens at 1920 × 1080 (animated preview)](docs/monster-preview-16x9.gif)
+![Monster Aquarium, animated deep-sea wallpaper for 16:9 screens at 1920 × 1080: a feeding scene and the giant boss shark (animated preview)](docs/monster-preview-16x9.gif)
 
 | Resolution | Also called | Screen | Download |
 |---|---|---|---|
